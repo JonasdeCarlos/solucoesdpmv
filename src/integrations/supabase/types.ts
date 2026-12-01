@@ -305,6 +305,49 @@ export type Database = {
           },
         ]
       }
+      ai_user_usage: {
+        Row: {
+          completion_tokens: number | null
+          created_at: string
+          function_name: string
+          id: string
+          model: string | null
+          module: string
+          prompt_tokens: number | null
+          status: string
+          total_tokens: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completion_tokens?: number | null
+          created_at?: string
+          function_name?: string
+          id?: string
+          model?: string | null
+          module?: string
+          prompt_tokens?: number | null
+          status?: string
+          total_tokens?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completion_tokens?: number | null
+          created_at?: string
+          function_name?: string
+          id?: string
+          model?: string | null
+          module?: string
+          prompt_tokens?: number | null
+          status?: string
+          total_tokens?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       auditoria_acao_files: {
         Row: {
           acao_id: string
@@ -4993,6 +5036,7 @@ export type Database = {
           mes_ano: string
           resultado_ocr: Json | null
           status: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -5005,6 +5049,7 @@ export type Database = {
           mes_ano: string
           resultado_ocr?: Json | null
           status?: string
+          user_id?: string | null
         }
         Update: {
           alteracoes_manuais?: Json | null
@@ -5016,6 +5061,7 @@ export type Database = {
           mes_ano?: string
           resultado_ocr?: Json | null
           status?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -7715,6 +7761,20 @@ export type Database = {
         Returns: boolean
       }
       is_admin_or_master: { Args: { _user_id: string }; Returns: boolean }
+      list_ai_user_usage: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          calls: number
+          completion_tokens: number
+          email: string
+          failed: number
+          prompt_tokens: number
+          successful: number
+          total_tokens: number
+          unknown_usage: number
+          user_id: string
+        }[]
+      }
       normalize_email: { Args: { _email: string }; Returns: string }
       premiacao_apurar: {
         Args: { p_competencia: string; p_politica_id: string }
