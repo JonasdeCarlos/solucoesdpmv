@@ -1,0 +1,1 @@
+ALTER POLICY internal_authorized_only ON public.user_roles USING (app_security.internal_user_authorized() OR user_id=auth.uid()) WITH CHECK (app_security.internal_user_authorized());
