@@ -156,7 +156,7 @@ export default function UsuariosPage() {
             <div className="md:w-44">
               <Label>Papel</Label>
               <Select value={role} onValueChange={(v) => setRole(v as AppRole)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-auto min-h-10 text-left [&>span]:whitespace-normal"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">Usuário</SelectItem>
                   <SelectItem value="ponto">Somente Apuração de Ponto</SelectItem>
@@ -195,7 +195,7 @@ export default function UsuariosPage() {
                     </div>
                   </div>
                   <Select value={it.role} onValueChange={(v) => handleRoleChange(it.id, v as AppRole)}>
-                    <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-full md:w-60 h-auto min-h-10 text-left [&>span]:whitespace-normal"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="user">Usuário</SelectItem>
                       <SelectItem value="ponto">Somente Apuração de Ponto</SelectItem>

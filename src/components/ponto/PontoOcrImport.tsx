@@ -188,12 +188,12 @@ const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias, s
       setProgress(100);
 
       // Save audit record
-      const { data: audit } = await supabase.from('ponto_ocr_audit' as any).insert({
+      const { data: audit } = await supabase.from('ponto_ocr_audit').insert({
         arquivo_nome: files.map(f => f.name).join(', '),
         mes_ano: mesAno,
         resultado_ocr: result,
         status: 'extraido',
-      } as any).select('id').single();
+      }).select('id').single();
       setAuditId(audit?.id ?? null);
 
       // Switch to review dialog
