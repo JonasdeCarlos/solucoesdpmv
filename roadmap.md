@@ -1,3 +1,9 @@
+# Acesso restrito e consumo de IA
+- [ ] Permitir convite com acesso exclusivo à Apuração de Ponto, protegido no servidor.
+- [ ] Registrar consultas e tokens de IA por usuário e exibir acompanhamento mensal.
+- [ ] Testar permissões e consumo; acesso autenticado indisponível no Supabase externo.
+- [ ] Autorizar o novo usuário — aguarda e-mail.
+
 # Privacidade e segurança
 - [x] Incluir PDF com texto na mensageria; cinco testes passaram e envio sem sessão retorna 401.
 - [ ] Conferir entrega real de texto e PDF pelo Digisac — sessão interna indisponível no Supabase externo; nenhum envio a clientes foi realizado.
