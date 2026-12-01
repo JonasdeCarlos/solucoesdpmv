@@ -1,5 +1,8 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
+import { useUserRole } from '@/hooks/useUserRole';
+import { isPontoOnly } from '@/utils/moduleAccess';
 import { Eraser } from 'lucide-react';
 import PontoHeader from '@/components/ponto/PontoHeader';
 import PontoGrid from '@/components/ponto/PontoGrid';
@@ -22,10 +25,10 @@ import { calcularDia, calcularResumo } from '@/utils/pontoCalculations';
 
 const STORAGE_KEY = 'ponto_apuracao';
 
-const PontoPage: React.FC = () => {
+const PontoEditor: React.FC<{ storageKey: string; restricted: boolean }> = ({ storageKey, restricted }) => {
   const [identificacao, setIdentificacao] = useState<PontoIdentificacao>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(storageKey);
       if (saved) return JSON.parse(saved).identificacao;
     } catch {}
     return createDefaultIdentificacao();
@@ -33,7 +36,7 @@ const PontoPage: React.FC = () => {
 
   const [config, setConfig] = useState<PontoConfig>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(storageKey);
       if (saved) return JSON.parse(saved).config;
     } catch {}
     return createDefaultConfig();
@@ -41,7 +44,7 @@ const PontoPage: React.FC = () => {
 
   const [dias, setDias] = useState<PontoDia[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.dias?.length > 0 && parsed.identificacao?.mesAno === identificacao.mesAno) {
@@ -131,8 +134,8 @@ const PontoPage: React.FC = () => {
 
   // Save to localStorage
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ identificacao, config, dias }));
-  }, [identificacao, config, dias]);
+    localStorage.setItem(storageKey, JSON.stringify({ identificacao, config, dias }));
+  }, [identificacao, config, dias, storageKey]);
 
   const diasCalculados = useMemo(() =>
     dias.map(d => calcularDia(d, config)),
@@ -153,6 +156,7 @@ const PontoPage: React.FC = () => {
       <div className="flex justify-between items-center flex-wrap gap-2">
         <div className="flex gap-2">
           <PontoOcrImport
+            storageKey={`${storageKey}-ocr`}
             config={config}
             dias={dias}
             mesAno={identificacao.mesAno}
@@ -176,7 +180,7 @@ const PontoPage: React.FC = () => {
 
       <PontoSummary resumo={resumo} />
 
-      <PontoVerbasDominio diasCalculados={diasCalculados} identificacao={identificacao} />
+      <PontoVerbasDominio restricted={restricted} storageKey={storageKey} diasCalculados={diasCalculados} identificacao={identificacao} />
 
       <PontoPrintView
         identificacao={identificacao}
@@ -185,7 +189,7 @@ const PontoPage: React.FC = () => {
         resumo={resumo}
       />
 
-      <PontoBancoHoras
+      {!restricted && <PontoBancoHoras
         empregadoNome={identificacao.empregadoNome}
         empregadoCpf={identificacao.empregadoCpf}
         empregadoFuncao={identificacao.empregadoFuncao}
@@ -199,7 +203,7 @@ const PontoPage: React.FC = () => {
           resumo,
         }}
         onLoadSnapshot={handleLoadSnapshot}
-      />
+      />}
 
       <p className="text-xs text-muted-foreground text-center pb-4">
         ⚠️ Apuração estimativa para conferência. Pode haver regras específicas por CCT, escalas e acordos.
@@ -208,4 +212,15 @@ const PontoPage: React.FC = () => {
   );
 };
 
+const PontoPage: React.FC = () => {
+  const { user } = useAuth();
+  const { roles } = useUserRole();
+  const restricted = isPontoOnly(roles);
+  const storageKey = `${STORAGE_KEY}-${user?.id || 'none'}`;
+  if (!restricted && !localStorage.getItem(storageKey)) {
+    const legacy = localStorage.getItem(STORAGE_KEY);
+    if (legacy) localStorage.setItem(storageKey, legacy);
+  }
+  return <PontoEditor key={storageKey} storageKey={storageKey} restricted={restricted} />;
+};
 export default PontoPage;

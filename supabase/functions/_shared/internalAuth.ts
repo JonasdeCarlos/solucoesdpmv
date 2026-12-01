@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 /** Validate the caller on the server; neither an anon key nor a UI flag grants access. */
-export async function requireInternalUser(req: Request, cors: Record<string, string>): Promise<Response | null> {
+export async function requireInternalUser(req: Request, cors: Record<string, string>, module?: 'ponto'): Promise<Response | null> {
   const deny = (status: number) => new Response(JSON.stringify({ error: 'Acesso restrito a usuários autorizados.' }), {
     status, headers: { ...cors, 'Content-Type': 'application/json' },
   });
@@ -18,7 +18,7 @@ export async function requireInternalUser(req: Request, cors: Record<string, str
     const { data, error } = await client.auth.getUser(authorization.slice(7));
     if (error || !data.user) return deny(401);
     const { data: roles, error: roleError } = await client.from('user_roles')
-      .select('role').eq('user_id', data.user.id).in('role', ['master', 'admin', 'user']).limit(1);
+      .select('role').eq('user_id', data.user.id).in('role', module === 'ponto' ? ['master', 'admin', 'user', 'ponto'] : ['master', 'admin', 'user']).limit(1);
     if (roleError || !roles?.length) return deny(403);
     return null;
   } catch {

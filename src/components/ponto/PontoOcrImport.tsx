@@ -26,6 +26,7 @@ interface OcrResult {
 }
 
 interface Props {
+  storageKey?: string;
   config: PontoConfig;
   dias: PontoDia[];
   mesAno: string;
@@ -62,17 +63,18 @@ export function normalizeMarcacoes(marcacoes: unknown): string[] {
   return out.map((t) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : '??:??'));
 }
 
-function loadPersistedReview() {
+function loadPersistedReview(storageKey: string) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     return raw ? JSON.parse(raw) as { ocrResult?: OcrResult | null; editableRegistros?: OcrRegistro[]; showReview?: boolean } : null;
   } catch {
     return null;
   }
 }
 
-const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias }) => {
-  const persisted = loadPersistedReview();
+const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias, storageKey = STORAGE_KEY }) => {
+  const persisted = loadPersistedReview(storageKey);
+  const [auditId, setAuditId] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -85,8 +87,8 @@ const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias })
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ocrResult, editableRegistros, showReview }));
-  }, [ocrResult, editableRegistros, showReview]);
+    localStorage.setItem(storageKey, JSON.stringify({ ocrResult, editableRegistros, showReview }));
+  }, [ocrResult, editableRegistros, showReview, storageKey]);
 
   const handleFileSelect = useCallback((selectedFiles: FileList | null) => {
     if (!selectedFiles) return;
@@ -186,12 +188,13 @@ const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias })
       setProgress(100);
 
       // Save audit record
-      await supabase.from('ponto_ocr_audit' as any).insert({
+      const { data: audit } = await supabase.from('ponto_ocr_audit' as any).insert({
         arquivo_nome: files.map(f => f.name).join(', '),
         mes_ano: mesAno,
         resultado_ocr: result,
         status: 'extraido',
-      } as any);
+      } as any).select('id').single();
+      setAuditId(audit?.id ?? null);
 
       // Switch to review dialog
       setShowUpload(false);
@@ -256,10 +259,9 @@ const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias })
     onImportDias(updatedDias);
 
     // Update audit
-    supabase.from('ponto_ocr_audit' as any)
+    if (auditId) supabase.from('ponto_ocr_audit' as any)
       .update({ status: 'confirmado', alteracoes_manuais: editableRegistros } as any)
-      .order('created_at', { ascending: false })
-      .limit(1)
+      .eq('id', auditId)
       .then(() => {});
 
     setShowReview(false);
@@ -269,7 +271,7 @@ const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias })
     setEditableRegistros([]);
 
     toast({ title: 'Marcações importadas!', description: 'Os horários do cartão de ponto foram preenchidos na grade.' });
-  }, [dias, editableRegistros, config.colunasMarcacoes, onImportDias, vaziosFolga]);
+  }, [dias, editableRegistros, config.colunasMarcacoes, onImportDias, vaziosFolga, auditId]);
 
   const confiancaColor = (c: string) => {
     if (c === 'alta') return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';

@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
+import { canAccessPath } from '@/utils/moduleAccess';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
@@ -32,6 +33,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/auth" replace state={{ from: location }} />;
   }
 
+  if (!canAccessPath(roles, location.pathname)) return <Navigate to="/ponto" replace />;
   return <>{children}</>;
 };
 

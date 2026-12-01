@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { PontoDiaCalculado, PontoIdentificacao } from '@/types/ponto';
 import { minutesToHHMM } from '@/utils/pontoCalculations';
-import { useEmpresas } from '@/modules/taxa-servico/hooks/useTaxaServico';
 import { baixarTxt } from '@/modules/taxa-servico/utils/dominioLayout';
 import { gerarConteudo, normNome, type Mapa } from '@/modules/conversor-dominio/utils/conversor';
 
@@ -18,17 +17,22 @@ interface Verba { id: string; label: string; minutos?: number; qtd?: number }
 
 interface Guardado { codigo: string; nome: string; itens: { evento: string; rubrica: string; tipo: 'horas' | 'quantidade'; valor: string }[] }
 
-interface Props { diasCalculados: PontoDiaCalculado[]; identificacao: PontoIdentificacao }
+interface Props { restricted?: boolean; storageKey?: string; diasCalculados: PontoDiaCalculado[]; identificacao: PontoIdentificacao }
 
-const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) => {
-  const empresas = useEmpresas();
+const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao, restricted = false, storageKey = 'ponto' }) => {
+  const [empresas, setEmpresas] = useState<{ id: string; nome: string }[]>([]);
+  useEffect(() => {
+    if (restricted) return;
+    db.from('clientes').select('id,nome').order('nome').then(({ data }: any) => setEmpresas(data || []));
+  }, [restricted]);
   const [empresaId, setEmpresaId] = useState('');
   const [codEmpresa, setCodEmpresa] = useState('');
   const [tipoProc, setTipoProc] = useState('11');
   const [codFunc, setCodFunc] = useState('');
   const [rubricas, setRubricas] = useState<Record<string, string>>({});
   const comp = (identificacao.mesAno || '').replace('-', '');
-  const lotKey = `ponto-lote-${empresaId}-${comp}`;
+  const lotKey = `${storageKey}-lote-${empresaId}-${comp}`;
+  const configKey = `${storageKey}-dominio-${empresaId}`;
   const [lote, setLote] = useState<Guardado[]>([]);
   useEffect(() => {
     if (!empresaId) { setLote([]); return; }
@@ -57,6 +61,10 @@ const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) 
     ];
   }, [diasCalculados]);
 
+  useEffect(() => {
+    if (restricted) setEmpresaId(normNome(identificacao.empresaNome));
+  }, [restricted, identificacao.empresaNome]);
+
   // sugere empresa pelo nome digitado no cabeçalho
   useEffect(() => {
     if (empresaId || !identificacao.empresaNome || !empresas.length) return;
@@ -67,6 +75,13 @@ const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) 
 
   useEffect(() => {
     if (!empresaId) return;
+    if (restricted) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(configKey) || '{}');
+        setCodEmpresa(saved.codEmpresa || ''); setTipoProc(saved.tipoProc || '11'); setRubricas(saved.rubricas || {});
+      } catch { setCodEmpresa(''); setTipoProc('11'); setRubricas({}); }
+      return;
+    }
     (async () => {
       const [c, m] = await Promise.all([
         db.from('cl_config').select('*').eq('empresa_id', empresaId).maybeSingle(),
@@ -78,16 +93,27 @@ const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) 
       for (const x of m.data || []) r[x.evento.slice(PREFIXO.length)] = x.rubrica || '';
       setRubricas(r);
     })();
-  }, [empresaId]);
+  }, [empresaId, restricted, configKey]);
 
   useEffect(() => {
     if (!empresaId || !identificacao.empregadoNome) { setCodFunc(''); return; }
+    if (restricted) {
+      try { setCodFunc(JSON.parse(localStorage.getItem(configKey) || '{}').funcionarios?.[normNome(identificacao.empregadoNome)] || ''); } catch { setCodFunc(''); }
+      return;
+    }
     db.from('cl_funcionarios').select('codigo').eq('empresa_id', empresaId).eq('nome_norm', normNome(identificacao.empregadoNome)).maybeSingle()
       .then(({ data }: any) => setCodFunc(data?.codigo || ''));
-  }, [empresaId, identificacao.empregadoNome]);
+  }, [empresaId, identificacao.empregadoNome, restricted, configKey]);
 
   const salvarConfig = async (silencioso = false) => {
     if (!empresaId) { toast.error('Escolha a empresa.'); return false; }
+    if (restricted) {
+      let previous: { funcionarios?: Record<string, string> } = {};
+      try { previous = JSON.parse(localStorage.getItem(configKey) || '{}'); } catch {}
+      localStorage.setItem(configKey, JSON.stringify({ codEmpresa, tipoProc, rubricas, funcionarios: { ...previous.funcionarios, [normNome(identificacao.empregadoNome)]: codFunc } }));
+      if (!silencioso) toast.success('Códigos salvos neste navegador para esta empresa.');
+      return true;
+    }
     const rows = verbas.map((v) => ({ empresa_id: empresaId, evento: PREFIXO + v.id, rubrica: rubricas[v.id] || null, tipo: v.qtd != null ? 'quantidade' : 'horas', ignorar: !rubricas[v.id] }));
     const r1 = await db.from('cl_mapeamentos').upsert(rows, { onConflict: 'empresa_id,evento' });
     const r2 = await db.from('cl_config').upsert({ empresa_id: empresaId, codigo_empresa_dominio: codEmpresa || null, tipo_processo: tipoProc || '11' }, { onConflict: 'empresa_id' });
@@ -105,7 +131,7 @@ const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) 
     const usadas = verbas.filter((v) => (v.minutos ?? v.qtd ?? 0) > 0 && rubricas[v.id]);
     if (!usadas.length) { toast.error('Nenhuma verba com valor e rubrica preenchida.'); return null; }
     if (!(await salvarConfig(true))) return null;
-    return { codigo: codFunc, nome: identificacao.empregadoNome || '', itens: usadas.map((v) => ({ evento: v.id, rubrica: rubricas[v.id], tipo: v.qtd != null ? 'quantidade' : 'horas', valor: v.qtd != null ? String(v.qtd) : minutesToHHMM(v.minutos!) })) };
+    return { codigo: codFunc, nome: identificacao.empregadoNome || '', itens: usadas.map((v) => ({ evento: v.id, rubrica: rubricas[v.id], tipo: v.qtd != null ? 'quantidade' : 'horas', valor: v.qtd != null ? String(v.qtd) : minutesToHHMM(v.minutos ?? 0) })) };
   };
 
   const gerar = (lista: Guardado[], sufixo: string) => {
@@ -135,11 +161,11 @@ const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) 
       <CardHeader className="pb-3"><CardTitle className="text-base">Resumo das verbas e exportação Domínio</CardTitle></CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3 text-sm">
-          <label>Empresa
+          {!restricted && <label>Empresa
             <select className="block border rounded h-9 px-2 bg-background max-w-xs" value={empresaId} onChange={(e) => setEmpresaId(e.target.value)}>
               <option value="">— escolha —</option>
               {empresas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
-            </select></label>
+            </select></label>}
           <label>Cód. empresa Domínio<Input className="w-32" value={codEmpresa} onChange={(e) => setCodEmpresa(e.target.value.replace(/\D/g, ''))} /></label>
           <label>Tipo processo<Input className="w-20" value={tipoProc} onChange={(e) => setTipoProc(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
           <label>Cód. empregado<Input className={`w-28 ${!codFunc ? 'border-destructive' : ''}`} value={codFunc} onChange={(e) => setCodFunc(e.target.value.replace(/\D/g, '').slice(0, 10))} /></label>
@@ -151,7 +177,7 @@ const PontoVerbasDominio: React.FC<Props> = ({ diasCalculados, identificacao }) 
             return (
               <tr key={v.id} className={`border-t ${zero ? 'text-muted-foreground' : ''}`}>
                 <td className="py-1">{v.label}</td>
-                <td className="text-right font-mono">{v.qtd != null ? v.qtd : minutesToHHMM(v.minutos!)}</td>
+                <td className="text-right font-mono">{v.qtd != null ? v.qtd : minutesToHHMM(v.minutos ?? 0)}</td>
                 <td className="pl-3"><Input className="h-8" placeholder="código" value={rubricas[v.id] || ''} onChange={(e) => setRubricas((p) => ({ ...p, [v.id]: e.target.value.replace(/\D/g, '').slice(0, 4) }))} /></td>
               </tr>
             );

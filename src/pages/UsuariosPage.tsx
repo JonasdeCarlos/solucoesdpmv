@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Trash2, ShieldCheck, UserPlus, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
+import UserAiUsage from '@/components/UserAiUsage';
 
 interface Invited {
   id: string;
@@ -39,7 +40,7 @@ export default function UsuariosPage() {
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState(persisted?.email ?? '');
   const [role, setRole] = useState<AppRole>(persisted?.role ?? 'user');
-  const [password, setPassword] = useState(persisted?.password ?? '');
+  const [password, setPassword] = useState('');
   const [pwDialog, setPwDialog] = useState<{ email: string } | null>(null);
   const [pwValue, setPwValue] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
@@ -58,8 +59,8 @@ export default function UsuariosPage() {
   useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ email, role, password }));
-  }, [email, role, password]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ email, role }));
+  }, [email, role]);
 
   if (roleLoading) {
     return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
@@ -150,7 +151,7 @@ export default function UsuariosPage() {
             </div>
             <div className="md:w-48">
               <Label htmlFor="inv-pw">Senha (opcional)</Label>
-              <Input id="inv-pw" type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="mín. 6 caracteres" />
+              <Input id="inv-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="mín. 6 caracteres" />
             </div>
             <div className="md:w-44">
               <Label>Papel</Label>
@@ -158,6 +159,7 @@ export default function UsuariosPage() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">Usuário</SelectItem>
+                  <SelectItem value="ponto">Somente Apuração de Ponto</SelectItem>
                   <SelectItem value="admin">Administrador</SelectItem>
                   <SelectItem value="master">Master</SelectItem>
                 </SelectContent>
@@ -196,6 +198,7 @@ export default function UsuariosPage() {
                     <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="user">Usuário</SelectItem>
+                      <SelectItem value="ponto">Somente Apuração de Ponto</SelectItem>
                       <SelectItem value="admin">Administrador</SelectItem>
                       <SelectItem value="master">Master</SelectItem>
                     </SelectContent>
@@ -213,6 +216,8 @@ export default function UsuariosPage() {
         </CardContent>
       </Card>
 
+      <UserAiUsage />
+
       {pwDialog && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setPwDialog(null)}>
           <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
@@ -223,7 +228,7 @@ export default function UsuariosPage() {
             <CardContent className="space-y-3">
               <div>
                 <Label htmlFor="pw-new">Nova senha</Label>
-                <Input id="pw-new" type="text" value={pwValue} onChange={(e) => setPwValue(e.target.value)} placeholder="mín. 6 caracteres" autoFocus />
+                <Input id="pw-new" type="password" value={pwValue} onChange={(e) => setPwValue(e.target.value)} placeholder="mín. 6 caracteres" autoFocus />
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setPwDialog(null)}>Cancelar</Button>

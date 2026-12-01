@@ -6,6 +6,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { HoraDecimalConverter } from '@/components/HoraDecimalConverter';
+import { canAccessPath } from '@/utils/moduleAccess';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Calculadora', icon: Calculator, end: true },
@@ -36,7 +37,7 @@ const NAV_ITEMS = [
 
 const AppLayout = () => {
   const { user, signOut } = useAuth();
-  const { isAdmin } = useUserRole();
+  const { isAdmin, roles } = useUserRole();
 
   const handleLogout = async () => {
     await signOut();
@@ -73,7 +74,7 @@ const AppLayout = () => {
             {[
               ...NAV_ITEMS,
               ...(isAdmin ? [{ to: '/usuarios', label: 'Usuários', icon: ShieldCheck, end: false }] : []),
-            ].map(({ to, label, icon: Icon, end }) => (
+            ].filter(item => canAccessPath(roles, item.to)).map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
