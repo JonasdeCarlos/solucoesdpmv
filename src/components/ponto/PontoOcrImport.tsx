@@ -191,7 +191,7 @@ const PontoOcrImport: React.FC<Props> = ({ config, dias, mesAno, onImportDias, s
       const { data: audit } = await supabase.from('ponto_ocr_audit').insert({
         arquivo_nome: files.map(f => f.name).join(', '),
         mes_ano: mesAno,
-        resultado_ocr: result,
+        resultado_ocr: JSON.parse(JSON.stringify(result)),
         status: 'extraido',
       }).select('id').single();
       setAuditId(audit?.id ?? null);

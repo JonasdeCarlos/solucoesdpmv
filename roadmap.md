@@ -1,8 +1,10 @@
 # Acesso restrito e consumo de IA
-- [ ] Permitir convite com acesso exclusivo à Apuração de Ponto, protegido no servidor.
-- [ ] Registrar consultas e tokens de IA por usuário e exibir acompanhamento mensal.
-- [ ] Testar permissões e consumo; acesso autenticado indisponível no Supabase externo.
-- [ ] Autorizar nataliacardoso.consultoriadp@gmail.com somente para ponto.
+- [x] Permitir convite com acesso exclusivo à Apuração de Ponto, protegido no servidor.
+- [x] Registrar consultas e tokens de IA por usuário e exibir acompanhamento mensal em Usuários.
+- [x] Testar permissões e consumo: três testes locais e seis testes de autorização passaram; OCR rejeitou sessão inválida.
+- [x] Autorizar nataliacardoso.consultoriadp@gmail.com somente para ponto.
+- [ ] Concluir criação da conta em Usuários → Senha — senha a ser definida pelo administrador.
+- [ ] Validar login exclusivo e consulta real de IA — sessão autenticada indisponível no Supabase externo.
 
 # Privacidade e segurança
 - [x] Incluir PDF com texto na mensageria; cinco testes passaram e envio sem sessão retorna 401.
