@@ -3,7 +3,8 @@
 - [x] Registrar consultas e tokens de IA por usuário e exibir acompanhamento mensal em Usuários.
 - [x] Testar permissões e consumo: três testes locais e seis testes de autorização passaram; OCR rejeitou sessão inválida.
 - [x] Autorizar nataliacardoso.consultoriadp@gmail.com somente para ponto.
-- [ ] Concluir criação da conta em Usuários → Senha — senha a ser definida pelo administrador.
+- [x] Concluir criação da conta em Usuários → Senha — conta confirmada em 01/12/2026.
+- [x] Corrigir permissão ausente da Natalia e restaurar atribuição automática de permissões nos cadastros convidados.
 - [ ] Validar login exclusivo e consulta real de IA — sessão autenticada indisponível no Supabase externo.
 
 # Privacidade e segurança
