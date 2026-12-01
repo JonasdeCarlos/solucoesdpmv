@@ -2,7 +2,7 @@
 - [ ] Permitir convite com acesso exclusivo à Apuração de Ponto, protegido no servidor.
 - [ ] Registrar consultas e tokens de IA por usuário e exibir acompanhamento mensal.
 - [ ] Testar permissões e consumo; acesso autenticado indisponível no Supabase externo.
-- [ ] Autorizar o novo usuário — aguarda e-mail.
+- [ ] Autorizar nataliacardoso.consultoriadp@gmail.com somente para ponto.
 
 # Privacidade e segurança
 - [x] Incluir PDF com texto na mensageria; cinco testes passaram e envio sem sessão retorna 401.
