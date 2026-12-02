@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Plus, Search, Lock, LockOpen, FileText } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Lock, LockOpen, FileText, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import SaldoCard from '../components/SaldoCard';
@@ -16,7 +16,7 @@ import StepRateio from '../components/StepRateio';
 import StepExportacao from '../components/StepExportacao';
 import AjusteFechamento from '../components/AjusteFechamento';
 import RelatorioFechamentoDialog from '../components/RelatorioFechamentoDialog';
-import { useEmpresas, useTaxaServicoEmpresa, isFechada, setFechada, marcarAbertaSeNova, type TsCompetencia } from '../hooks/useTaxaServico';
+import { tsDb, useEmpresas, useTaxaServicoEmpresa, isFechada, setFechada, marcarAbertaSeNova, type TsCompetencia } from '../hooks/useTaxaServico';
 import { fmt, competenciaLabel } from '../utils/validacoes';
 
 const STEPS = ['Empresa', 'Valores', 'Funcionários', 'Pontuação e rateio', 'Verba e exportação', 'Fechamento'];
@@ -38,6 +38,21 @@ export default function TaxaServicoPage() {
     if (!comp) return;
     setFechada(comp.id, v); force((n) => n + 1);
     toast.success(v ? 'Competência fechada' : 'Competência reaberta para edição');
+  };
+  const editarCompetencia = async () => {
+    if (!comp) return;
+    const atual = comp.competencia.slice(0, 7);
+    const [a, m] = atual.split('-');
+    const resp = window.prompt('Nova competência (MM/AAAA):', `${m}/${a}`);
+    if (!resp) return;
+    const mt = resp.trim().match(/^(\d{1,2})\/(\d{4})$/);
+    if (!mt || +mt[1] < 1 || +mt[1] > 12) { toast.error('Informe no formato MM/AAAA'); return; }
+    const nova = `${mt[2]}-${mt[1].padStart(2, '0')}-01`;
+    if (nova.slice(0, 7) === atual) return;
+    if (competencias.some((c) => c.id !== comp.id && c.competencia.slice(0, 7) === nova.slice(0, 7))) { toast.error('Já existe uma apuração nessa competência para esta empresa'); return; }
+    const { error } = await tsDb.from('ts_competencias').update({ competencia: nova }).eq('id', comp.id);
+    if (error) { toast.error('Não foi possível alterar: ' + error.message); return; }
+    toast.success('Competência alterada'); await refreshComp(); await reload();
   };
   const aposExportar = async () => { if (comp) marcarAbertaSeNova(comp.id); await refreshComp(); };
   const empresasFiltradas = empresas.filter((e) => e.nome.toLowerCase().includes(busca.toLowerCase().trim()));
@@ -105,7 +120,7 @@ export default function TaxaServicoPage() {
           <CardHeader>
             <Button variant="ghost" size="sm" className="w-fit" onClick={() => { setModo('lista'); reload(); }}><ArrowLeft className="w-4 h-4 mr-1" />Competências</Button>
             {comp && <div className="flex items-center justify-between gap-2 flex-wrap">
-              <CardTitle className="text-base">Competência {competenciaLabel(comp.competencia)} — {STATUS[comp.status]} · {fechada ? 'Fechada' : 'Em aberto'}</CardTitle>
+              <CardTitle className="text-base">Competência {competenciaLabel(comp.competencia)} — {STATUS[comp.status]} · {fechada ? 'Fechada' : 'Em aberto'} <Button size="icon" variant="ghost" className="h-7 w-7" title="Alterar competência" onClick={editarCompetencia}><Pencil className="w-4 h-4" /></Button></CardTitle>
               {fechada && <Button size="sm" variant="outline" onClick={() => alternarFechamento(false)}><LockOpen className="w-4 h-4 mr-1" />Reabrir apuração</Button>}
             </div>}
           </CardHeader>
