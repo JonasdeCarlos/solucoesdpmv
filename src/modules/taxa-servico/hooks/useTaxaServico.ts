@@ -97,7 +97,13 @@ export async function saveDistribuicao(rows: TsDistribuicao[]) {
 }
 
 export async function saveCompetencia(row: Partial<TsCompetencia> & { empresa_id: string }) {
-  const { data, error } = await db.from('ts_competencias').upsert(row, { onConflict: 'empresa_id,competencia' }).select().single();
+  // Ao corrigir o mês de um rascunho, atualiza o mesmo registro: upsert por
+  // empresa/competência tentaria inserir outro ID e não preservaria o vínculo.
+  const { id, ...patch } = row;
+  const query = id
+    ? db.from('ts_competencias').update(patch).eq('id', id)
+    : db.from('ts_competencias').upsert(row, { onConflict: 'empresa_id,competencia' });
+  const { data, error } = await query.select().single();
   return { data: data ? (num(data) as TsCompetencia) : null, error };
 }
 

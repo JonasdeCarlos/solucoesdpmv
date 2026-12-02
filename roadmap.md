@@ -1,3 +1,6 @@
+# Taxa de Serviço
+- [x] Corrigir a edição da competência no rascunho para atualizar o registro, campo, relatórios e exportação sem perder os lançamentos; dez testes passaram.
+
 # Acesso restrito e consumo de IA
 - [x] Permitir convite com acesso exclusivo à Apuração de Ponto, protegido no servidor.
 - [x] Registrar consultas e tokens de IA por usuário e exibir acompanhamento mensal em Usuários.

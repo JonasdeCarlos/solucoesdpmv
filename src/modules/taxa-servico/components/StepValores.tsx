@@ -17,6 +17,9 @@ export default function StepValores({ empresaId, config, comp, onSaved, onBack, 
   const bloqueado = comp && (fechada ?? (comp.status === 'exportado' || comp.status === 'ajustado'));
 
   useEffect(() => { saldoDisponivel(empresaId, comp?.id ?? null).then(setDisp); }, [empresaId, comp?.id]);
+  useEffect(() => {
+    if (comp?.competencia) setMes(comp.competencia.slice(0, 7));
+  }, [comp?.id, comp?.competencia]);
 
   const a = parseNum(arrec), p = parseNum(perc), s = parseNum(saldoUso);
   const { retido, liquido } = calcularValores(a, p, s);

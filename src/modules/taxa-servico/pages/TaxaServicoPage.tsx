@@ -16,7 +16,7 @@ import StepRateio from '../components/StepRateio';
 import StepExportacao from '../components/StepExportacao';
 import AjusteFechamento from '../components/AjusteFechamento';
 import RelatorioFechamentoDialog from '../components/RelatorioFechamentoDialog';
-import { tsDb, useEmpresas, useTaxaServicoEmpresa, isFechada, setFechada, marcarAbertaSeNova, type TsCompetencia } from '../hooks/useTaxaServico';
+import { saveCompetencia, useEmpresas, useTaxaServicoEmpresa, isFechada, setFechada, marcarAbertaSeNova, type TsCompetencia } from '../hooks/useTaxaServico';
 import { fmt, competenciaLabel } from '../utils/validacoes';
 
 const STEPS = ['Empresa', 'Valores', 'Funcionários', 'Pontuação e rateio', 'Verba e exportação', 'Fechamento'];
@@ -50,9 +50,12 @@ export default function TaxaServicoPage() {
     const nova = `${mt[2]}-${mt[1].padStart(2, '0')}-01`;
     if (nova.slice(0, 7) === atual) return;
     if (competencias.some((c) => c.id !== comp.id && c.competencia.slice(0, 7) === nova.slice(0, 7))) { toast.error('Já existe uma apuração nessa competência para esta empresa'); return; }
-    const { error } = await tsDb.from('ts_competencias').update({ competencia: nova }).eq('id', comp.id);
+    const { data, error } = await saveCompetencia({ ...comp, competencia: nova });
     if (error) { toast.error('Não foi possível alterar: ' + error.message); return; }
-    toast.success('Competência alterada'); await refreshComp(); await reload();
+    if (!data) { toast.error('Não foi possível confirmar a alteração da competência'); return; }
+    setComp(data);
+    await reload();
+    toast.success('Competência alterada');
   };
   const aposExportar = async () => { if (comp) marcarAbertaSeNova(comp.id); await refreshComp(); };
   const empresasFiltradas = empresas.filter((e) => e.nome.toLowerCase().includes(busca.toLowerCase().trim()));
