@@ -351,6 +351,100 @@ export type Database = {
         }
         Relationships: []
       }
+      aso_solicitacoes: {
+        Row: {
+          cargo_id: string | null
+          cargo_nome: string
+          cbo: string
+          cbo_titulo_oficial: string | null
+          cbo_validacao: string | null
+          client_id: string
+          created_at: string
+          created_by: string | null
+          data_emissao: string
+          documento_path: string | null
+          empresa_snapshot: NonNullable<Json>
+          ia_extracao: Json | null
+          id: string
+          local_emissao: string
+          pdf_path: string | null
+          status: string
+          tipo_exame: string
+          trabalhador_cpf: string
+          trabalhador_nascimento: string | null
+          trabalhador_nome: string
+          trabalhador_rg: string | null
+          trabalhador_rg_orgao: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cargo_id?: string | null
+          cargo_nome: string
+          cbo: string
+          cbo_titulo_oficial?: string | null
+          cbo_validacao?: string | null
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          data_emissao?: string
+          documento_path?: string | null
+          empresa_snapshot?: NonNullable<Json>
+          ia_extracao?: Json | null
+          id?: string
+          local_emissao?: string
+          pdf_path?: string | null
+          status?: string
+          tipo_exame: string
+          trabalhador_cpf: string
+          trabalhador_nascimento?: string | null
+          trabalhador_nome: string
+          trabalhador_rg?: string | null
+          trabalhador_rg_orgao?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cargo_id?: string | null
+          cargo_nome?: string
+          cbo?: string
+          cbo_titulo_oficial?: string | null
+          cbo_validacao?: string | null
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_emissao?: string
+          documento_path?: string | null
+          empresa_snapshot?: NonNullable<Json>
+          ia_extracao?: Json | null
+          id?: string
+          local_emissao?: string
+          pdf_path?: string | null
+          status?: string
+          tipo_exame?: string
+          trabalhador_cpf?: string
+          trabalhador_nascimento?: string | null
+          trabalhador_nome?: string
+          trabalhador_rg?: string | null
+          trabalhador_rg_orgao?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aso_solicitacoes_cargo_id_fkey"
+            columns: ["cargo_id"]
+            isOneToOne: false
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aso_solicitacoes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auditoria_acao_files: {
         Row: {
           acao_id: string
@@ -2921,6 +3015,8 @@ export type Database = {
       }
       clientes: {
         Row: {
+          cnae_descricao: string | null
+          cnae_principal: string | null
           cnpj: string | null
           codigo_cliente: string | null
           contato_email: string | null
@@ -2944,6 +3040,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cnae_descricao?: string | null
+          cnae_principal?: string | null
           cnpj?: string | null
           codigo_cliente?: string | null
           contato_email?: string | null
@@ -2966,6 +3064,8 @@ export type Database = {
           uf?: string | null
         }
         Update: {
+          cnae_descricao?: string | null
+          cnae_principal?: string | null
           cnpj?: string | null
           codigo_cliente?: string | null
           contato_email?: string | null
