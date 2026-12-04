@@ -28,12 +28,13 @@ const novoDraft = (): AsoSolicitacao => ({
   local_emissao: 'Monte Verde', status: 'RASCUNHO',
 });
 
-function snapshot(empresa?: ClienteAso) {
+function snapshot(empresa?: ClienteAso, dataExame?: string | null) {
   return empresa ? {
+    data_exame: dataExame || null,
     razao_social: empresa.nome, nome_fantasia: empresa.nome_fantasia || '', cnpj: apenasDigitos(empresa.cnpj || ''),
     endereco: empresa.endereco || '', municipio: empresa.municipio || '', uf: empresa.uf || '',
     cnae_principal: empresa.cnae_principal || '', cnae_descricao: empresa.cnae_descricao || '',
-  } : { razao_social: '', cnpj: '', endereco: '' };
+  } : { razao_social: '', cnpj: '', endereco: '', data_exame: dataExame || null };
 }
 
 interface Props {
@@ -89,7 +90,7 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
     set(key, value); setConfianca(c => ({ ...c, [key.replace('trabalhador_', '')]: 'alta' }));
   };
   const escolherEmpresa = (c: ClienteAso) => {
-    setDraft(d => ({ ...d, client_id: c.id, cargo_id: null, cargo_nome: '', cbo: '', cbo_titulo_oficial: '', empresa_snapshot: snapshot(c) }));
+    setDraft(d => ({ ...d, client_id: c.id, cargo_id: null, cargo_nome: '', cbo: '', cbo_titulo_oficial: '', empresa_snapshot: snapshot(c, d.empresa_snapshot.data_exame) }));
     setValidacao('PENDENTE'); setEmpresaPopover(false);
   };
   const empresaSalva = (c: ClienteAso) => { onClienteSalva(c); escolherEmpresa(c); };
@@ -195,7 +196,7 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
         cargoId = data.id;
       }
       const final: AsoSolicitacao = { ...draft, id, cargo_id: cargoId, trabalhador_cpf: apenasDigitos(draft.trabalhador_cpf), created_by: undefined,
-        empresa_snapshot: snapshot(empresa), status: 'EMITIDO', cbo_validacao: validacao === 'INDISPONIVEL' ? 'CONFIRMADO_USUARIO' : 'VALIDADO_MTE' };
+        empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame), status: 'EMITIDO', cbo_validacao: validacao === 'INDISPONIVEL' ? 'CONFIRMADO_USUARIO' : 'VALIDADO_MTE' };
       const pdf = await gerarAsoPdf(pdfRef.current);
       const pdfPath = `${final.client_id}/${id}/encaminhamento.pdf`;
       const row = { ...final, pdf_path: pdfPath, documento_path: null, updated_at: undefined, created_at: undefined };
@@ -290,10 +291,11 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
               {busy === 'mte' && <p className="text-xs text-muted-foreground">Consultando o MTE…</p>}{draft.cbo_titulo_oficial && <p className="text-sm text-primary">{draft.cbo_titulo_oficial}</p>}{validacao === 'NAO_ENCONTRADO' && <p className="text-sm text-destructive">CBO não localizado no MTE. Confira o código.</p>}{validacao === 'INDISPONIVEL' && <p className="text-sm text-warning">Não foi possível confirmar no site do MTE.</p>}
             </div>
             <div className="space-y-3"><Label>Tipo de exame *</Label><RadioGroup value={draft.tipo_exame} onValueChange={v => set('tipo_exame', v as TipoExame)} className="grid gap-2 md:grid-cols-2">{tipos.map(([value, label]) => <div key={value} className="flex items-center space-x-2 rounded-md border p-3"><RadioGroupItem value={value} id={`exame-${value}`} /><Label htmlFor={`exame-${value}`}>{label}</Label></div>)}</RadioGroup></div>
+            <div className="space-y-2"><Label htmlFor="aso-data-exame">Data do exame (opcional)</Label><Input id="aso-data-exame" type="date" value={draft.empresa_snapshot.data_exame || ''} onChange={e => set('empresa_snapshot', { ...draft.empresa_snapshot, data_exame: e.target.value || null })} /></div>
           </div>}
 
           {step === 3 && <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-            <div className="aso-preview"><AsoDocumento ref={pdfRef} solicitacao={{ ...draft, empresa_snapshot: snapshot(empresa) }} logoUrl={logoUrl} /></div>
+            <div className="aso-preview"><AsoDocumento ref={pdfRef} solicitacao={{ ...draft, empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame) }} logoUrl={logoUrl} /></div>
             <div className="space-y-4"><h3 className="font-semibold">Resumo</h3><div className="text-sm"><p className="text-muted-foreground">Trabalhador</p><p className="font-medium">{draft.trabalhador_nome}</p></div><div className="text-sm"><p className="text-muted-foreground">Cargo e CBO</p><p className="font-medium">{draft.cargo_nome} · {draft.cbo}</p></div><div className="text-sm"><p className="text-muted-foreground">Exame</p><p className="font-medium">{TIPO_EXAME_LABEL[draft.tipo_exame]}</p></div><div className="space-y-2"><Label htmlFor="aso-local">Local de emissão</Label><Input id="aso-local" value={draft.local_emissao} onChange={e => set('local_emissao', e.target.value)} /></div><div className="space-y-2"><Label htmlFor="aso-data">Data de emissão</Label><Input id="aso-data" type="date" value={draft.data_emissao} onChange={e => set('data_emissao', e.target.value)} /></div><Alert><FileText className="h-4 w-4" /><AlertDescription>O CBO será validado novamente antes da emissão.</AlertDescription></Alert><Button className="w-full" onClick={() => void abrirConfirmacao()} disabled={busy !== null}>{busy === 'mte' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Emitir encaminhamento</Button></div>
           </div>}
 

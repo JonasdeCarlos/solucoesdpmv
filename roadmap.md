@@ -1,4 +1,5 @@
 # Solicitação de ASO
+- [x] Incluir data opcional do exame no formulário e uma linha destacada no encaminhamento/PDF, legível também em preto e branco.
 - [x] Criar solicitações de ASO com empresas, documentos protegidos, extração por IA, validação de CBO e emissão em PDF.
 - [x] Validar regras e autorização: quatro testes do módulo e oito testes das funções passaram; acessos inválidos retornaram 401.
 - [x] Conferir o modelo A4 real e gerar PDF de teste com exatamente uma página, sem erros de execução e sem gravar dados.

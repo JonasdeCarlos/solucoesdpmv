@@ -43,6 +43,8 @@ const AsoDocumento = forwardRef<HTMLDivElement, Props>(({ solicitacao: s, logoUr
           <div className="aso-pill"><small>TIPO DE EXAME</small><b>{TIPO_EXAME_LABEL[s.tipo_exame]}</b></div>
         </div>
 
+        {empresa.data_exame && <div className="aso-exam-date">DATA DO EXAME: {formatarData(empresa.data_exame)}</div>}
+
         <section className="aso-sec">
           <div className="aso-stitle"><span />DADOS DO TRABALHADOR</div>
           <div className="aso-grid">

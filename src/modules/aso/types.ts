@@ -21,6 +21,7 @@ export interface CargoAso {
 }
 
 export interface EmpresaSnapshot {
+  data_exame?: string | null;
   razao_social: string;
   nome_fantasia?: string;
   cnpj: string;

@@ -27,6 +27,11 @@
 .aso-pill small { display: block; font-size: 8.5px; letter-spacing: 2.5px; font-weight: 500; }
 .aso-pill b { display: block; font-size: 14px; font-weight: 800; letter-spacing: 1px; line-height: 1.2; }
 .aso-sec { margin-top: 30px; }
+.aso-exam-date { margin-top: 18px; border: 2px solid currentColor; border-left-width: 7px; padding: 10px 16px; background: var(--aso-paper); color: hsl(var(--destructive)); font-size: 16px; line-height: 1.4; font-weight: 800; }
+.aso-exam-date + .aso-sec { margin-top: 18px; }
+.aso-document:has(.aso-exam-date) .aso-dark { margin-top: 20px; }
+.aso-document:has(.aso-exam-date) .aso-sign { padding-top: 18px; }
+.aso-document:has(.aso-exam-date) .aso-date { margin-bottom: 36px; }
 .aso-stitle { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 2.5px; margin-bottom: 12px; }
 .aso-stitle span { width: 22px; height: 6px; border-radius: 3px; background: var(--aso-green); display: inline-block; }
 .aso-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -52,4 +57,5 @@
 .aso-preview .aso-document { margin: 0 auto; }
 @media print {
   @page { size: A4; margin: 0; }
+  .aso-exam-date { color: var(--aso-brown); }
 }
