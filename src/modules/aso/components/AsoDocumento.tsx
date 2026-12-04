@@ -21,6 +21,33 @@ function mesAno(value: string) {
   return `${mes.charAt(0).toUpperCase()}${mes.slice(1)}/${data.getFullYear()}`;
 }
 
+// Remove margens brancas/transparentes da logo para ela ocupar o cabeçalho.
+function recortarMargens(img: HTMLImageElement) {
+  if (img.dataset.recortada) return;
+  try {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); if (!ctx) return;
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (d[i + 3] > 20 && (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235)) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    if (x1 < 0 || (x1 - x0 > w * 0.95 && y1 - y0 > h * 0.95)) { img.dataset.recortada = '1'; return; }
+    const pad = 4; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+    const cw = Math.min(w, x1 + pad) - x0, ch = Math.min(h, y1 + pad) - y0;
+    const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    out.getContext('2d')!.drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+    img.dataset.recortada = '1';
+    img.src = out.toDataURL('image/png');
+  } catch { /* imagem sem CORS: mantém original */ }
+}
+
 const AsoDocumento = forwardRef<HTMLDivElement, Props>(({ solicitacao: s, logoUrl }, ref) => {
   const empresa = s.empresa_snapshot || ({} as AsoSolicitacao['empresa_snapshot']);
   const endereco = [empresa.endereco, [empresa.municipio, empresa.uf].filter(Boolean).join('/')].filter(Boolean).join(' · ');
@@ -33,7 +60,7 @@ const AsoDocumento = forwardRef<HTMLDivElement, Props>(({ solicitacao: s, logoUr
           <img src={logoUrl || logoFallback} alt="Monte Verde Contabilidade" crossOrigin="anonymous" onError={e => {
             const img = e.currentTarget;
             if (img.getAttribute('src') !== logoFallback) img.src = logoFallback;
-          }} />
+          }} onLoad={e => recortarMargens(e.currentTarget)} />
           <div className="aso-htxt">
             <div className="aso-kicker">ENCAMINHAMENTO</div>
             <h1>Exame Médico Ocupacional</h1>
@@ -47,7 +74,7 @@ const AsoDocumento = forwardRef<HTMLDivElement, Props>(({ solicitacao: s, logoUr
           <div className="aso-pill"><small>TIPO DE EXAME</small><b>{TIPO_EXAME_LABEL[s.tipo_exame]}</b></div>
         </div>
 
-        {empresa.data_exame && <div className="aso-exam-date">DATA DO EXAME: {formatarData(empresa.data_exame)}</div>}
+        {empresa.data_exame && <div className="aso-exam-date">DATAR EXAME: {formatarData(empresa.data_exame)}</div>}
 
         <section className="aso-sec">
           <div className="aso-stitle"><span />DADOS DO TRABALHADOR</div>
