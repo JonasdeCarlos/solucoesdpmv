@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Poppins:wght@400;500;600;700;800&family=Source+Sans+3:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -58,6 +58,19 @@
     --table-stripe: 216 30% 95%;
     --total-row: 93 30% 92%;
     --total-row-foreground: 46 28% 18%;
+
+    /* Encaminhamento de ASO — modelo impresso do escritório */
+    --aso-green: #628E3F;
+    --aso-brown: #393421;
+    --aso-blue: #E1E8F2;
+    --aso-paper: #FFFFFF;
+    --aso-muted: #5C5640;
+    --aso-card: #F1F3EC;
+    --aso-label: #6B654E;
+    --aso-dark-card: #4A4430;
+    --aso-dark-accent: #BFDAEB;
+    --aso-dark-label: #A9CB8A;
+    --aso-footer-line: #E4E2DA;
   }
 
   .dark {

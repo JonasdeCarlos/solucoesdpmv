@@ -1,6 +1,8 @@
 # Solicitação de ASO
-- [ ] Criar solicitações de ASO com empresas, documentos protegidos, extração por IA, validação de CBO e emissão em PDF.
-- [ ] Validar extração, autorização, geração do documento e fluxo principal; login real indisponível no Supabase externo.
+- [x] Criar solicitações de ASO com empresas, documentos protegidos, extração por IA, validação de CBO e emissão em PDF.
+- [x] Validar regras e autorização: quatro testes do módulo e oito testes das funções passaram; acessos inválidos retornaram 401.
+- [x] Conferir o modelo A4 real e gerar PDF de teste com exatamente uma página, sem erros de execução e sem gravar dados.
+- [ ] Validar leitura real de documento e emissão autenticada — sessão interna indisponível no Supabase externo; nenhum documento real foi enviado.
 
 # Taxa de Serviço
 - [x] Corrigir a edição da competência no rascunho para atualizar o registro, campo, relatórios e exportação sem perder os lançamentos; dez testes passaram.

@@ -70,6 +70,7 @@ import EscalaPublicaPage from "./modules/escala-revezamento/pages/EscalaPublicaP
 import Pec5x2PublicaPage from "./modules/pec-5x2/pages/Pec5x2PublicaPage";
 import Pec5x2Page from "./modules/pec-5x2/pages/Pec5x2Page";
 import PecComercialPage from "./modules/pec-5x2/pages/PecComercialPage";
+import AsoPage from "./modules/aso/pages/AsoPage";
 
 const queryClient = new QueryClient();
 
@@ -152,6 +153,7 @@ const App = () => (
               <Route path="/liquido-bruto" element={<LiquidoBrutoPage />} />
               <Route path="/conversor-dominio" element={<ConversorDominioPage />} />
               <Route path="/calculadora-horas" element={<CalculadoraHorasPage />} />
+              <Route path="/aso" element={<AsoPage />} />
               <Route path="/pec-5x2" element={<Pec5x2Page />} />
               <Route path="/escala-revezamento" element={<Navigate to="/pec-5x2?aba=escala" replace />} />
               <Route path="/banco-horas" element={<BhLayout />}>
