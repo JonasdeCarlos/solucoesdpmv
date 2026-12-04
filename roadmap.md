@@ -1,3 +1,7 @@
+# Solicitação de ASO
+- [ ] Criar solicitações de ASO com empresas, documentos protegidos, extração por IA, validação de CBO e emissão em PDF.
+- [ ] Validar extração, autorização, geração do documento e fluxo principal; login real indisponível no Supabase externo.
+
 # Taxa de Serviço
 - [x] Corrigir a edição da competência no rascunho para atualizar o registro, campo, relatórios e exportação sem perder os lançamentos; dez testes passaram.
 
