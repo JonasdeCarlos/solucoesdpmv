@@ -10,6 +10,16 @@ export function cpfValido(value: string): boolean {
   return digito(cpf.slice(0, 9)) === Number(cpf[9]) && digito(cpf.slice(0, 10)) === Number(cpf[10]);
 }
 
+export function dataDocumentoParaIso(value: unknown): string {
+  const texto = String(value || "").trim();
+  const br = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : texto;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const [ano, mes, dia] = iso.split("-").map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia ? iso : "";
+}
+
 export function processarExtracaoDocumento(input: any) {
   const tipoDocumento = ["RG", "CIN", "CNH", "CTPS", "OUTRO"].includes(input?.tipo_documento)
     ? input.tipo_documento : "OUTRO";
@@ -27,7 +37,7 @@ export function processarExtracaoDocumento(input: any) {
   }
   return {
     nome: String(input?.nome || "").trim().slice(0, 180),
-    data_nascimento: String(input?.data_nascimento || "").trim().slice(0, 10),
+    data_nascimento: dataDocumentoParaIso(input?.data_nascimento),
     rg,
     rg_orgao: String(input?.rg_orgao || "").trim().slice(0, 40),
     cpf,

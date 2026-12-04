@@ -1,4 +1,6 @@
 # Solicitação de ASO
+- [x] Corrigir a data de nascimento lida no formato brasileiro antes de salvar a solicitação; seis testes do módulo e três testes da função passaram.
+- [x] Manter os dados do documento preenchidos por usuário até a emissão, sem armazenar os arquivos no navegador; restauração, isolamento e limpeza testados.
 - [x] Corrigir logo indisponível usando a logo institucional local e incorporar a imagem antes de gerar o PDF.
 - [x] Incluir data opcional do exame no formulário e uma linha destacada no encaminhamento/PDF, legível também em preto e branco.
 - [x] Criar solicitações de ASO com empresas, documentos protegidos, extração por IA, validação de CBO e emissão em PDF.

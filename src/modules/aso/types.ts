@@ -1,5 +1,6 @@
 export type TipoExame = 'ADMISSIONAL' | 'PERIODICO' | 'RETORNO_TRABALHO' | 'MUDANCA_RISCO' | 'DEMISSIONAL';
 export type AsoStatus = 'RASCUNHO' | 'EMITIDO' | 'CANCELADO';
+export type ValidacaoCbo = 'PENDENTE' | 'VALIDADO' | 'ATENCAO' | 'NAO_ENCONTRADO' | 'INDISPONIVEL';
 
 export interface ClienteAso {
   id: string;

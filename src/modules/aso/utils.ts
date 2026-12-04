@@ -41,7 +41,11 @@ export function mascaraCbo(value: string) {
 export function dataParaInput(value?: string | null) {
   const v = String(value || '').trim();
   const br = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  return br ? `${br[3]}-${br[2]}-${br[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+  const iso = br ? `${br[3]}-${br[2]}-${br[1]}` : v;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia ? iso : '';
 }
 
 export function formatarData(value?: string | null) {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, Loader2, Plus, Search, Sparkles, Upload, UserRound, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,13 +14,12 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import type { AsoSolicitacao, CargoAso, ClienteAso, ExtracaoAso, SugestaoCbo, TipoExame } from '../types';
-import { apenasDigitos, calcularIdade, cargoCompativelComCbo, cpfValido, extensaoSegura, fileToDataUrl, mascaraCbo, mascaraCpf, nomeArquivoAso, TIPO_EXAME_LABEL } from '../utils';
+import type { AsoSolicitacao, CargoAso, ClienteAso, ExtracaoAso, SugestaoCbo, TipoExame, ValidacaoCbo } from '../types';
+import { apenasDigitos, calcularIdade, cargoCompativelComCbo, cpfValido, dataParaInput, extensaoSegura, fileToDataUrl, mascaraCbo, mascaraCpf, nomeArquivoAso, TIPO_EXAME_LABEL } from '../utils';
 import AsoDocumento from './AsoDocumento';
 import EmpresaDialog from './EmpresaDialog';
 import { baixarBlob, gerarAsoPdf } from '../pdf';
-
-type Validacao = 'PENDENTE' | 'VALIDADO' | 'ATENCAO' | 'NAO_ENCONTRADO' | 'INDISPONIVEL';
+import { carregarRascunhoAso, limparRascunhoAso, salvarRascunhoAso } from '../draft';
 const hoje = () => new Date().toISOString().slice(0, 10);
 const novoDraft = (): AsoSolicitacao => ({
   id: crypto.randomUUID(), client_id: '', tipo_exame: 'ADMISSIONAL', trabalhador_nome: '', trabalhador_nascimento: '',
@@ -48,12 +48,14 @@ interface Props {
 }
 
 export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, onClienteSalva, initial, logoUrl, onEmitted }: Props) {
+  const { user } = useAuth();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<AsoSolicitacao>(novoDraft);
   const [files, setFiles] = useState<File[]>([]);
   const [cargos, setCargos] = useState<CargoAso[]>([]);
   const [confianca, setConfianca] = useState<ExtracaoAso['confianca']>({});
   const [avisoDocumento, setAvisoDocumento] = useState('');
+  const [rascunhoRestaurado, setRascunhoRestaurado] = useState(false);
   const [busy, setBusy] = useState<'ocr' | 'cbo' | 'mte' | 'emitir' | null>(null);
   const [empresaOpen, setEmpresaOpen] = useState(false);
   const [empresaBusca, setEmpresaBusca] = useState('');
@@ -65,20 +67,41 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
   const [sugestoes, setSugestoes] = useState<SugestaoCbo[]>([]);
   const [sugestoesOpen, setSugestoesOpen] = useState(false);
   const [avisoMte, setAvisoMte] = useState('');
-  const [validacao, setValidacao] = useState<Validacao>('PENDENTE');
+  const [validacao, setValidacao] = useState<ValidacaoCbo>('PENDENTE');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [conferido, setConferido] = useState(false);
   const pdfRef = useRef<HTMLDivElement>(null);
+  const emitidoRef = useRef(false);
   const empresa = useMemo(() => clientes.find(c => c.id === draft.client_id), [clientes, draft.client_id]);
   const idade = calcularIdade(draft.trabalhador_nascimento, new Date(`${draft.data_emissao}T12:00:00`));
   const cboFinal = apenasDigitos(draft.cbo).length === 6 ? draft.cbo : '';
+  const empresaSnapshotAtual = empresa ? snapshot(empresa, draft.empresa_snapshot.data_exame) : draft.empresa_snapshot;
 
   useEffect(() => {
     if (!open) return;
-    const base = initial ? { ...initial, id: crypto.randomUUID(), status: 'RASCUNHO' as const, pdf_path: null, documento_path: null } : novoDraft();
-    setDraft(base); setStep(0); setFiles([]); setConfianca({}); setAvisoDocumento(''); setValidacao(base.cbo_titulo_oficial ? 'VALIDADO' : 'PENDENTE');
-    setCargoLivre(!base.cargo_id && !!base.cargo_nome); setSalvarCargo(false); setSugestoes([]); setConferido(false);
-  }, [open, initial]);
+    emitidoRef.current = false;
+    const cached = !initial && user?.id ? carregarRascunhoAso(window.localStorage, user.id) : null;
+    const original = initial
+      ? { ...initial, id: crypto.randomUUID(), status: 'RASCUNHO' as const, pdf_path: null, documento_path: null }
+      : cached?.draft || novoDraft();
+    const base = { ...original, trabalhador_nascimento: dataParaInput(original.trabalhador_nascimento) || '' };
+    setDraft(base);
+    setStep(initial ? 0 : cached?.step || 0);
+    setFiles(current => initial || !cached ? [] : current);
+    setConfianca(cached?.confianca || {});
+    setAvisoDocumento(cached?.avisoDocumento || '');
+    setValidacao(cached?.validacao || (base.cbo_titulo_oficial ? 'VALIDADO' : 'PENDENTE'));
+    setCargoLivre(cached?.cargoLivre ?? (!base.cargo_id && !!base.cargo_nome));
+    setSalvarCargo(cached?.salvarCargo || false);
+    setSugestoes([]);
+    setConferido(false);
+    setRascunhoRestaurado(Boolean(cached && (cached.draft.trabalhador_nome || cached.draft.ia_extracao)));
+  }, [open, initial, user?.id]);
+
+  useEffect(() => {
+    if (!open || !user?.id || emitidoRef.current) return;
+    salvarRascunhoAso(window.localStorage, user.id, { draft, step, confianca, avisoDocumento, cargoLivre, salvarCargo, validacao });
+  }, [open, user?.id, draft, step, confianca, avisoDocumento, cargoLivre, salvarCargo, validacao]);
 
   useEffect(() => {
     if (!draft.client_id) { setCargos([]); return; }
@@ -105,7 +128,8 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
       if (data?.error) throw new Error(data.error);
       const result = data as ExtracaoAso;
       setDraft(d => ({ ...d,
-        trabalhador_nome: result.nome || d.trabalhador_nome, trabalhador_nascimento: result.data_nascimento || d.trabalhador_nascimento,
+        trabalhador_nome: result.nome || d.trabalhador_nome,
+        trabalhador_nascimento: result.data_nascimento ? dataParaInput(result.data_nascimento) : d.trabalhador_nascimento,
         trabalhador_rg: result.rg || '', trabalhador_rg_orgao: result.rg_orgao || '', trabalhador_cpf: result.cpf || d.trabalhador_cpf,
         ia_extracao: result.ia_extracao || result as unknown as Record<string, unknown>,
       }));
@@ -135,7 +159,7 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
     setDraft(d => ({ ...d, cbo: mascaraCbo(value), cbo_titulo_oficial: '' })); setValidacao('PENDENTE');
   };
 
-  const validarCbo = async (): Promise<Validacao> => {
+  const validarCbo = async (): Promise<ValidacaoCbo> => {
     const cbo = apenasDigitos(draft.cbo);
     if (cbo.length !== 6) { setValidacao('PENDENTE'); return 'PENDENTE'; }
     setBusy('mte');
@@ -145,7 +169,7 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
       if (data?.error) throw new Error(data.error);
       const titulo = String(data?.titulo_oficial || '');
       setDraft(d => ({ ...d, cbo_titulo_oficial: titulo }));
-      const estado: Validacao = !titulo ? 'NAO_ENCONTRADO' : cargoCompativelComCbo(draft.cargo_nome, titulo) ? 'VALIDADO' : 'ATENCAO';
+      const estado: ValidacaoCbo = !titulo ? 'NAO_ENCONTRADO' : cargoCompativelComCbo(draft.cargo_nome, titulo) ? 'VALIDADO' : 'ATENCAO';
       setValidacao(estado); return estado;
     } catch {
       setValidacao('INDISPONIVEL'); return 'INDISPONIVEL';
@@ -185,6 +209,8 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
 
   const emitir = async () => {
     if (!conferido || (cboFinal && (validacao === 'NAO_ENCONTRADO' || validacao === 'PENDENTE'))) return;
+    const nascimento = dataParaInput(draft.trabalhador_nascimento);
+    if (draft.trabalhador_nascimento && !nascimento) return toast.error('Confira a data de nascimento antes de emitir.');
     setBusy('emitir');
     let id = draft.id || crypto.randomUUID();
     try {
@@ -195,8 +221,9 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
         if (error) throw new Error(`Não foi possível salvar o cargo: ${error.message}`);
         cargoId = data.id;
       }
-      const final: AsoSolicitacao = { ...draft, id, cargo_id: cargoId, trabalhador_cpf: apenasDigitos(draft.trabalhador_cpf), created_by: undefined,
-        empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame), status: 'EMITIDO', cbo: cboFinal,
+      const final: AsoSolicitacao = { ...draft, id, cargo_id: cargoId, trabalhador_nascimento: nascimento || null,
+        trabalhador_cpf: apenasDigitos(draft.trabalhador_cpf), created_by: undefined,
+        empresa_snapshot: empresaSnapshotAtual, status: 'EMITIDO', cbo: cboFinal,
         cbo_titulo_oficial: cboFinal ? draft.cbo_titulo_oficial : '', cbo_validacao: !cboFinal ? null : validacao === 'INDISPONIVEL' ? 'CONFIRMADO_USUARIO' : 'VALIDADO_MTE' };
       const pdf = await gerarAsoPdf(pdfRef.current);
       const pdfPath = `${final.client_id}/${id}/encaminhamento.pdf`;
@@ -222,6 +249,9 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
       if (falhaAnexo) toast.warning('O encaminhamento foi emitido, mas um documento de identificação não pôde ser anexado.');
       baixarBlob(pdf, nomeArquivoAso(final.tipo_exame, final.trabalhador_nome));
       toast.success('Encaminhamento emitido, salvo e baixado.');
+      emitidoRef.current = true;
+      if (user?.id) limparRascunhoAso(window.localStorage, user.id);
+      setFiles([]); setRascunhoRestaurado(false);
       setConfirmOpen(false); onOpenChange(false); onEmitted();
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Não foi possível emitir o encaminhamento.'); }
     finally { setBusy(null); }
@@ -264,11 +294,12 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
               <Input className="mx-auto mt-3 max-w-sm" type="file" accept="application/pdf,image/jpeg,image/png" multiple disabled={busy === 'ocr' || files.length >= 2} onChange={e => e.target.files && void adicionarArquivos(e.target.files)} />
               {files.length > 0 && <div className="mt-2 text-xs text-muted-foreground">{files.map(f => f.name).join(' · ')}</div>}
             </div>
+            {rascunhoRestaurado && <Alert><CheckCircle2 className="h-4 w-4 text-primary" /><AlertTitle>Dados restaurados</AlertTitle><AlertDescription>A leitura continua preenchida até a emissão; não é necessário usar a IA novamente. Após recarregar a página, anexe o arquivo somente se quiser guardá-lo com a solicitação.</AlertDescription></Alert>}
             {busy === 'ocr' && <Alert><Loader2 className="h-4 w-4 animate-spin" /><AlertTitle>Lendo documento…</AlertTitle><AlertDescription>A IA está conferindo os dados impressos.</AlertDescription></Alert>}
             {avisoDocumento && <Alert className="border-warning bg-warning/10"><AlertTriangle className="h-4 w-4" /><AlertDescription>{avisoDocumento}</AlertDescription></Alert>}
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2"><Label htmlFor="aso-nome">Nome civil completo *</Label><Input id="aso-nome" className={campoConfianca('nome')} value={draft.trabalhador_nome} onChange={e => setDocumento('trabalhador_nome', e.target.value)} />{dicaConfianca('nome')}</div>
-              <div className="space-y-2"><Label htmlFor="aso-nascimento">Data de nascimento</Label><Input id="aso-nascimento" type="date" className={campoConfianca('data_nascimento')} value={dataParaInputLocal(draft.trabalhador_nascimento)} onChange={e => setDocumento('trabalhador_nascimento', e.target.value)} />{dicaConfianca('data_nascimento')}{idade !== null && <p className="text-xs text-muted-foreground">{idade} anos na data de emissão</p>}</div>
+              <div className="space-y-2"><Label htmlFor="aso-nascimento">Data de nascimento</Label><Input id="aso-nascimento" type="date" className={campoConfianca('data_nascimento')} value={dataParaInput(draft.trabalhador_nascimento)} onChange={e => setDocumento('trabalhador_nascimento', e.target.value)} />{dicaConfianca('data_nascimento')}{idade !== null && <p className="text-xs text-muted-foreground">{idade} anos na data de emissão</p>}</div>
               <div className="space-y-2"><Label htmlFor="aso-cpf">CPF *</Label><Input id="aso-cpf" className={campoConfianca('cpf')} value={mascaraCpf(draft.trabalhador_cpf)} onChange={e => setDocumento('trabalhador_cpf', e.target.value)} />{dicaConfianca('cpf')}{draft.trabalhador_cpf && !cpfValido(draft.trabalhador_cpf) && <p className="text-xs text-destructive">CPF inválido</p>}</div>
               <div className="space-y-2"><Label htmlFor="aso-rg">RG</Label><Input id="aso-rg" className={campoConfianca('rg')} value={draft.trabalhador_rg || ''} onChange={e => setDocumento('trabalhador_rg', e.target.value)} />{dicaConfianca('rg')}</div>
               <div className="space-y-2"><Label htmlFor="aso-orgao">Órgão emissor/UF</Label><Input id="aso-orgao" className={campoConfianca('rg_orgao')} value={draft.trabalhador_rg_orgao || ''} onChange={e => setDocumento('trabalhador_rg_orgao', e.target.value)} placeholder="SSP/MG" />{dicaConfianca('rg_orgao')}</div>
@@ -297,7 +328,7 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
           </div>}
 
           {step === 3 && <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-            <div className="aso-preview"><AsoDocumento ref={pdfRef} solicitacao={{ ...draft, cbo: cboFinal, cbo_titulo_oficial: cboFinal ? draft.cbo_titulo_oficial : '', empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame) }} logoUrl={logoUrl} /></div>
+            <div className="aso-preview"><AsoDocumento ref={pdfRef} solicitacao={{ ...draft, cbo: cboFinal, cbo_titulo_oficial: cboFinal ? draft.cbo_titulo_oficial : '', empresa_snapshot: empresaSnapshotAtual }} logoUrl={logoUrl} /></div>
             <div className="space-y-4"><h3 className="font-semibold">Resumo</h3><div className="text-sm"><p className="text-muted-foreground">Trabalhador</p><p className="font-medium">{draft.trabalhador_nome}</p></div><div className="text-sm"><p className="text-muted-foreground">Cargo{cboFinal ? ' e CBO' : ''}</p><p className="font-medium">{draft.cargo_nome}{cboFinal ? ` · ${cboFinal}` : ''}</p></div><div className="text-sm"><p className="text-muted-foreground">Exame</p><p className="font-medium">{TIPO_EXAME_LABEL[draft.tipo_exame]}</p></div><div className="space-y-2"><Label htmlFor="aso-local">Local de emissão</Label><Input id="aso-local" value={draft.local_emissao} onChange={e => set('local_emissao', e.target.value)} /></div><div className="space-y-2"><Label htmlFor="aso-data">Data de emissão</Label><Input id="aso-data" type="date" value={draft.data_emissao} onChange={e => set('data_emissao', e.target.value)} /></div><Alert><FileText className="h-4 w-4" /><AlertDescription>{cboFinal ? 'O CBO será validado novamente antes da emissão.' : 'Sem o CBO, o documento será emitido apenas com o cargo informado.'}</AlertDescription></Alert><Button className="w-full" onClick={() => void abrirConfirmacao()} disabled={busy !== null}>{busy === 'mte' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Emitir encaminhamento</Button></div>
           </div>}
 
@@ -325,10 +356,4 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
       </DialogContent></Dialog>
     </>
   );
-}
-
-function dataParaInputLocal(value?: string | null) {
-  const v = String(value || '');
-  const br = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  return br ? `${br[3]}-${br[2]}-${br[1]}` : v;
 }
