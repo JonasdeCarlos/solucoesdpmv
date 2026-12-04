@@ -1,10 +1,32 @@
 import { toPng } from 'html-to-image';
 import jsPDF from 'jspdf';
+import logoFallback from '@/assets/logo-monte-verde.png';
+
+async function incorporarLogo(img: HTMLImageElement): Promise<void> {
+  for (const source of [...new Set([img.currentSrc || img.src, logoFallback])]) {
+    try {
+      const response = await fetch(source);
+      if (!response.ok) throw new Error('Logo indisponível');
+      const blob = await response.blob();
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Logo inválida'));
+        reader.onerror = () => reject(new Error('Não foi possível ler a logo'));
+        reader.readAsDataURL(blob);
+      });
+      img.src = dataUrl;
+      await img.decode();
+      if (img.naturalWidth > 0) return;
+    } catch { /* Tenta a logo institucional local se o endereço configurado falhar. */ }
+  }
+  throw new Error('Não foi possível carregar a logo. Tente emitir novamente.');
+}
 
 export async function gerarAsoPdf(element: HTMLDivElement): Promise<Blob> {
   await document.fonts?.ready;
+  await Promise.all(Array.from(element.querySelectorAll('img')).map(incorporarLogo));
   const image = await toPng(element, {
-    cacheBust: true,
+    cacheBust: false,
     pixelRatio: 2,
     width: element.offsetWidth,
     height: element.offsetHeight,

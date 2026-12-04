@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import logoFallback from '@/assets/logo-monte-verde.png';
 import type { AsoSolicitacao } from '../types';
 import { formatarData, mascaraCnpj, mascaraCpf, TIPO_EXAME_LABEL } from '../utils';
 import '../aso.css';
@@ -29,7 +30,10 @@ const AsoDocumento = forwardRef<HTMLDivElement, Props>(({ solicitacao: s, logoUr
       <div className="aso-band" /><div className="aso-thread" />
       <div className="aso-wrap">
         <header className="aso-header">
-          <img src={logoUrl} alt="Monte Verde Contabilidade" crossOrigin="anonymous" />
+          <img src={logoUrl || logoFallback} alt="Monte Verde Contabilidade" crossOrigin="anonymous" onError={e => {
+            const img = e.currentTarget;
+            if (img.getAttribute('src') !== logoFallback) img.src = logoFallback;
+          }} />
           <div className="aso-htxt">
             <div className="aso-kicker">ENCAMINHAMENTO</div>
             <h1>Exame Médico Ocupacional</h1>
