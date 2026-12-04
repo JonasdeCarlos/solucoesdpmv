@@ -53,7 +53,7 @@ const AsoDocumento = forwardRef<HTMLDivElement, Props>(({ solicitacao: s, logoUr
           <div className="aso-stitle"><span />DADOS DO TRABALHADOR</div>
           <div className="aso-grid">
             <div className="aso-card aso-full"><div className="aso-lbl">NOME</div><div className="aso-val">{s.trabalhador_nome.toUpperCase()}</div></div>
-            <div className="aso-card aso-full"><div className="aso-lbl">CARGO · CBO {s.cbo}</div><div className="aso-val">{s.cargo_nome.toUpperCase()}</div></div>
+            <div className="aso-card aso-full"><div className="aso-lbl">{s.cbo ? `CARGO · CBO ${s.cbo}` : 'CARGO'}</div><div className="aso-val">{s.cargo_nome.toUpperCase()}</div></div>
           </div>
           <div className="aso-grid3">
             <div className="aso-card"><div className="aso-lbl">DATA DE NASCIMENTO</div><div className="aso-val">{formatarData(s.trabalhador_nascimento)}</div></div>

@@ -71,6 +71,7 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
   const pdfRef = useRef<HTMLDivElement>(null);
   const empresa = useMemo(() => clientes.find(c => c.id === draft.client_id), [clientes, draft.client_id]);
   const idade = calcularIdade(draft.trabalhador_nascimento, new Date(`${draft.data_emissao}T12:00:00`));
+  const cboFinal = apenasDigitos(draft.cbo).length === 6 ? draft.cbo : '';
 
   useEffect(() => {
     if (!open) return;
@@ -172,7 +173,6 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
     }
     if (step === 2) {
       if (!draft.cargo_nome.trim()) return toast.error('Informe o cargo.');
-      if (apenasDigitos(draft.cbo).length !== 6) return toast.error('Informe o CBO com 6 dígitos.');
     }
     setStep(s => Math.min(3, s + 1));
   };
@@ -184,19 +184,20 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
   };
 
   const emitir = async () => {
-    if (!conferido || validacao === 'NAO_ENCONTRADO' || validacao === 'PENDENTE') return;
+    if (!conferido || (cboFinal && (validacao === 'NAO_ENCONTRADO' || validacao === 'PENDENTE'))) return;
     setBusy('emitir');
     let id = draft.id || crypto.randomUUID();
     try {
       if (!pdfRef.current) throw new Error('A prévia do documento não está disponível.');
       let cargoId = draft.cargo_id;
       if (salvarCargo && !cargoId) {
-        const { data, error } = await supabase.from('cargos').insert({ client_id: draft.client_id, nome: draft.cargo_nome.trim(), cbo: draft.cbo }).select('id').single();
+        const { data, error } = await supabase.from('cargos').insert({ client_id: draft.client_id, nome: draft.cargo_nome.trim(), cbo: cboFinal || null }).select('id').single();
         if (error) throw new Error(`Não foi possível salvar o cargo: ${error.message}`);
         cargoId = data.id;
       }
       const final: AsoSolicitacao = { ...draft, id, cargo_id: cargoId, trabalhador_cpf: apenasDigitos(draft.trabalhador_cpf), created_by: undefined,
-        empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame), status: 'EMITIDO', cbo_validacao: validacao === 'INDISPONIVEL' ? 'CONFIRMADO_USUARIO' : 'VALIDADO_MTE' };
+        empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame), status: 'EMITIDO', cbo: cboFinal,
+        cbo_titulo_oficial: cboFinal ? draft.cbo_titulo_oficial : '', cbo_validacao: !cboFinal ? null : validacao === 'INDISPONIVEL' ? 'CONFIRMADO_USUARIO' : 'VALIDADO_MTE' };
       const pdf = await gerarAsoPdf(pdfRef.current);
       const pdfPath = `${final.client_id}/${id}/encaminhamento.pdf`;
       const row = { ...final, pdf_path: pdfPath, documento_path: null, updated_at: undefined, created_at: undefined };
@@ -287,16 +288,17 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
               {draft.cargo_id && <p className="text-xs text-muted-foreground">CBO vindo do cadastro de cargos; você ainda pode editá-lo.</p>}
               {cargoLivre && <div className="flex items-center gap-2"><Checkbox id="salvar-cargo" checked={salvarCargo} onCheckedChange={v => setSalvarCargo(v === true)} /><Label htmlFor="salvar-cargo">Salvar este cargo no cadastro da empresa</Label></div>}
             </div>
-            <div className="space-y-2"><Label htmlFor="aso-cbo">CBO *</Label><div className="flex gap-2"><Input id="aso-cbo" value={draft.cbo} onChange={e => alterarCbo(e.target.value)} onBlur={() => void validarCbo()} placeholder="0000-00" /><Popover open={sugestoesOpen} onOpenChange={setSugestoesOpen}><PopoverTrigger asChild><Button variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => void sugerirCbo()} disabled={busy !== null}>{busy === 'cbo' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Sugerir CBO</Button></PopoverTrigger><PopoverContent className="w-[480px]"><div className="space-y-2">{avisoMte && <p className="text-sm text-warning">{avisoMte}</p>}{sugestoes.map(s => <button type="button" key={s.cbo} className="w-full rounded-md border p-3 text-left hover:bg-accent" onClick={() => { alterarCbo(s.cbo); setDraft(d => ({ ...d, cbo: s.cbo, cbo_titulo_oficial: s.titulo_oficial })); setValidacao(s.validado_mte ? 'VALIDADO' : 'INDISPONIVEL'); setSugestoesOpen(false); }}><div className="flex items-center justify-between gap-2"><b>{s.cbo} · {s.titulo_oficial || s.titulo}</b><Badge variant={s.validado_mte ? 'default' : 'secondary'}>{s.validado_mte ? 'Confirmado no MTE' : 'Não confirmado'}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{s.justificativa}</p></button>)}</div></PopoverContent></Popover></div>
+            <div className="space-y-2"><Label htmlFor="aso-cbo">CBO (opcional)</Label><div className="flex gap-2"><Input id="aso-cbo" value={draft.cbo} onChange={e => alterarCbo(e.target.value)} onBlur={() => void validarCbo()} placeholder="0000-00" /><Popover open={sugestoesOpen} onOpenChange={setSugestoesOpen}><PopoverTrigger asChild><Button variant="outline" onMouseDown={e => e.preventDefault()} onClick={() => void sugerirCbo()} disabled={busy !== null}>{busy === 'cbo' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Sugerir CBO</Button></PopoverTrigger><PopoverContent className="w-[480px]"><div className="space-y-2">{avisoMte && <p className="text-sm text-warning">{avisoMte}</p>}{sugestoes.map(s => <button type="button" key={s.cbo} className="w-full rounded-md border p-3 text-left hover:bg-accent" onClick={() => { alterarCbo(s.cbo); setDraft(d => ({ ...d, cbo: s.cbo, cbo_titulo_oficial: s.titulo_oficial })); setValidacao(s.validado_mte ? 'VALIDADO' : 'INDISPONIVEL'); setSugestoesOpen(false); }}><div className="flex items-center justify-between gap-2"><b>{s.cbo} · {s.titulo_oficial || s.titulo}</b><Badge variant={s.validado_mte ? 'default' : 'secondary'}>{s.validado_mte ? 'Confirmado no MTE' : 'Não confirmado'}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{s.justificativa}</p></button>)}</div></PopoverContent></Popover></div>
               {busy === 'mte' && <p className="text-xs text-muted-foreground">Consultando o MTE…</p>}{draft.cbo_titulo_oficial && <p className="text-sm text-primary">{draft.cbo_titulo_oficial}</p>}{validacao === 'NAO_ENCONTRADO' && <p className="text-sm text-destructive">CBO não localizado no MTE. Confira o código.</p>}{validacao === 'INDISPONIVEL' && <p className="text-sm text-warning">Não foi possível confirmar no site do MTE.</p>}
+              {!cboFinal && <p className="text-xs text-muted-foreground">Opcional: sem o CBO, o encaminhamento é emitido apenas com o cargo.</p>}
             </div>
             <div className="space-y-3"><Label>Tipo de exame *</Label><RadioGroup value={draft.tipo_exame} onValueChange={v => set('tipo_exame', v as TipoExame)} className="grid gap-2 md:grid-cols-2">{tipos.map(([value, label]) => <div key={value} className="flex items-center space-x-2 rounded-md border p-3"><RadioGroupItem value={value} id={`exame-${value}`} /><Label htmlFor={`exame-${value}`}>{label}</Label></div>)}</RadioGroup></div>
             <div className="space-y-2"><Label htmlFor="aso-data-exame">Data do exame (opcional)</Label><Input id="aso-data-exame" type="date" value={draft.empresa_snapshot.data_exame || ''} onChange={e => set('empresa_snapshot', { ...draft.empresa_snapshot, data_exame: e.target.value || null })} /></div>
           </div>}
 
           {step === 3 && <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-            <div className="aso-preview"><AsoDocumento ref={pdfRef} solicitacao={{ ...draft, empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame) }} logoUrl={logoUrl} /></div>
-            <div className="space-y-4"><h3 className="font-semibold">Resumo</h3><div className="text-sm"><p className="text-muted-foreground">Trabalhador</p><p className="font-medium">{draft.trabalhador_nome}</p></div><div className="text-sm"><p className="text-muted-foreground">Cargo e CBO</p><p className="font-medium">{draft.cargo_nome} · {draft.cbo}</p></div><div className="text-sm"><p className="text-muted-foreground">Exame</p><p className="font-medium">{TIPO_EXAME_LABEL[draft.tipo_exame]}</p></div><div className="space-y-2"><Label htmlFor="aso-local">Local de emissão</Label><Input id="aso-local" value={draft.local_emissao} onChange={e => set('local_emissao', e.target.value)} /></div><div className="space-y-2"><Label htmlFor="aso-data">Data de emissão</Label><Input id="aso-data" type="date" value={draft.data_emissao} onChange={e => set('data_emissao', e.target.value)} /></div><Alert><FileText className="h-4 w-4" /><AlertDescription>O CBO será validado novamente antes da emissão.</AlertDescription></Alert><Button className="w-full" onClick={() => void abrirConfirmacao()} disabled={busy !== null}>{busy === 'mte' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Emitir encaminhamento</Button></div>
+            <div className="aso-preview"><AsoDocumento ref={pdfRef} solicitacao={{ ...draft, cbo: cboFinal, cbo_titulo_oficial: cboFinal ? draft.cbo_titulo_oficial : '', empresa_snapshot: snapshot(empresa, draft.empresa_snapshot.data_exame) }} logoUrl={logoUrl} /></div>
+            <div className="space-y-4"><h3 className="font-semibold">Resumo</h3><div className="text-sm"><p className="text-muted-foreground">Trabalhador</p><p className="font-medium">{draft.trabalhador_nome}</p></div><div className="text-sm"><p className="text-muted-foreground">Cargo{cboFinal ? ' e CBO' : ''}</p><p className="font-medium">{draft.cargo_nome}{cboFinal ? ` · ${cboFinal}` : ''}</p></div><div className="text-sm"><p className="text-muted-foreground">Exame</p><p className="font-medium">{TIPO_EXAME_LABEL[draft.tipo_exame]}</p></div><div className="space-y-2"><Label htmlFor="aso-local">Local de emissão</Label><Input id="aso-local" value={draft.local_emissao} onChange={e => set('local_emissao', e.target.value)} /></div><div className="space-y-2"><Label htmlFor="aso-data">Data de emissão</Label><Input id="aso-data" type="date" value={draft.data_emissao} onChange={e => set('data_emissao', e.target.value)} /></div><Alert><FileText className="h-4 w-4" /><AlertDescription>{cboFinal ? 'O CBO será validado novamente antes da emissão.' : 'Sem o CBO, o documento será emitido apenas com o cargo informado.'}</AlertDescription></Alert><Button className="w-full" onClick={() => void abrirConfirmacao()} disabled={busy !== null}>{busy === 'mte' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Emitir encaminhamento</Button></div>
           </div>}
 
           <DialogFooter className="flex-row justify-between sm:justify-between">
@@ -307,14 +309,19 @@ export default function NovaSolicitacaoDialog({ open, onOpenChange, clientes, on
       </Dialog>
 
       <EmpresaDialog open={empresaOpen} onOpenChange={setEmpresaOpen} empresa={empresa} onSaved={empresaSalva} />
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}><DialogContent><DialogHeader><DialogTitle>Confirme o cargo e o CBO</DialogTitle><DialogDescription>{draft.cargo_nome} · {draft.cbo}{draft.cbo_titulo_oficial ? ` · ${draft.cbo_titulo_oficial}` : ''}</DialogDescription></DialogHeader>
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}><DialogContent><DialogHeader><DialogTitle>Confirme o cargo{cboFinal ? ' e o CBO' : ''}</DialogTitle><DialogDescription>{draft.cargo_nome}{cboFinal ? ` · ${cboFinal}` : ''}{draft.cbo_titulo_oficial ? ` · ${draft.cbo_titulo_oficial}` : ''}</DialogDescription></DialogHeader>
+        {cboFinal ? <>
         {validacao === 'VALIDADO' && <Alert><CheckCircle2 className="h-4 w-4 text-primary" /><AlertTitle>CBO confirmado no MTE</AlertTitle><AlertDescription>O título oficial é compatível com o cargo.</AlertDescription></Alert>}
         {validacao === 'ATENCAO' && <Alert className="border-warning bg-warning/10"><AlertTriangle className="h-4 w-4" /><AlertTitle>Atenção</AlertTitle><AlertDescription>O título oficial do CBO “{draft.cbo_titulo_oficial}” parece não corresponder ao cargo “{draft.cargo_nome}”. Confira as atividades efetivamente exercidas.</AlertDescription></Alert>}
         {validacao === 'NAO_ENCONTRADO' && <Alert variant="destructive"><XCircle className="h-4 w-4" /><AlertTitle>CBO não localizado no MTE</AlertTitle><AlertDescription>Confira o código antes de emitir.</AlertDescription></Alert>}
         {validacao === 'INDISPONIVEL' && <Alert className="border-warning bg-warning/10"><AlertTriangle className="h-4 w-4" /><AlertTitle>Confirmação manual necessária</AlertTitle><AlertDescription>Não foi possível confirmar no site do MTE. Você pode prosseguir após conferir o código.</AlertDescription></Alert>}
         <p className="text-sm">O CBO informado será utilizado no registro do empregado e no eSocial (S-2200). Confirme que ele corresponde às atividades efetivamente exercidas.</p>
-        <div className="flex items-center gap-2"><Checkbox id="conferi-cbo" checked={conferido} onCheckedChange={v => setConferido(v === true)} /><Label htmlFor="conferi-cbo">Conferi o cargo e o CBO</Label></div>
-        <DialogFooter><Button variant="outline" onClick={() => setConfirmOpen(false)}>Voltar</Button><Button onClick={() => void emitir()} disabled={!conferido || busy !== null || validacao === 'NAO_ENCONTRADO' || validacao === 'PENDENTE'}>{busy === 'emitir' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar e emitir</Button></DialogFooter>
+        </> : <>
+          <Alert className="border-warning bg-warning/10"><AlertTriangle className="h-4 w-4" /><AlertTitle>CBO não informado</AlertTitle><AlertDescription>O encaminhamento será emitido apenas com o cargo. Informe o CBO depois para o registro do empregado e o eSocial (S-2200).</AlertDescription></Alert>
+          <p className="text-sm">Confirme que o cargo informado corresponde às atividades efetivamente exercidas.</p>
+        </>}
+        <div className="flex items-center gap-2"><Checkbox id="conferi-cbo" checked={conferido} onCheckedChange={v => setConferido(v === true)} /><Label htmlFor="conferi-cbo">Conferi o cargo{cboFinal ? ' e o CBO' : ''}</Label></div>
+        <DialogFooter><Button variant="outline" onClick={() => setConfirmOpen(false)}>Voltar</Button><Button onClick={() => void emitir()} disabled={!conferido || busy !== null || (cboFinal && (validacao === 'NAO_ENCONTRADO' || validacao === 'PENDENTE'))}>{busy === 'emitir' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar e emitir</Button></DialogFooter>
       </DialogContent></Dialog>
     </>
   );
