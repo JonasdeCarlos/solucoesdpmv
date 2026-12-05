@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ import { generateDemonstrativoPDF } from '@/utils/pdfGenerator';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { gerarTermoRescisaoPdf } from '@/lib/rescisao/gerarTermoRescisaoPdf';
-import { montarDadosRescisao, MAPA_MOTIVO_CALC } from '@/lib/rescisao/montarDadosRescisao';
+import { montarDadosRescisao, sugerirCodigoMotivo } from '@/lib/rescisao/montarDadosRescisao';
 import { useMotivosRescisao, motivosAtivos } from '@/lib/rescisao/useMotivosRescisao';
 
 interface Step3Props {
@@ -40,7 +40,12 @@ const Step3PartiesAndTerm = ({ step1, step2, verbas, data, onChange, onVerbaUpda
   const [clienteOpen, setClienteOpen] = useState(false);
   const { data: motivosRows } = useMotivosRescisao();
   const motivosTermo = motivosAtivos(motivosRows);
-  const [motivoTermo, setMotivoTermo] = useState<string>(MAPA_MOTIVO_CALC[step1.motivo]);
+  const motivoSugerido = sugerirCodigoMotivo(step1.motivo, motivosTermo);
+  const [motivoTermo, setMotivoTermo] = useState<string>(motivoSugerido);
+  // O motivo impresso acompanha o motivo do passo 1; a troca manual vale até o passo 1 mudar.
+  useEffect(() => {
+    setMotivoTermo(motivoSugerido);
+  }, [motivoSugerido]);
   const clientesOrdenados = [...clientes].sort((a, b) =>
     a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' })
   );
@@ -554,7 +559,22 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
           <CardTitle className="text-xl">Motivo no Termo de Rescisão</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <Label>Motivo impresso no termo</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label>Motivo impresso no termo</Label>
+            {motivoTermo === motivoSugerido ? (
+              <span className="text-xs text-muted-foreground">puxado do passo 1</span>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => setMotivoTermo(motivoSugerido)}
+              >
+                <RefreshCw className="w-3 h-3 mr-1" /> Sincronizar com o passo 1
+              </Button>
+            )}
+          </div>
           <Select value={motivoTermo} onValueChange={setMotivoTermo}>
             <SelectTrigger aria-label="Motivo impresso no termo"><SelectValue placeholder="Selecione o motivo" /></SelectTrigger>
             <SelectContent>
@@ -564,7 +584,7 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
               {motivosTermo.map((m) => <SelectItem key={m.codigo} value={m.codigo}>{m.rotulo}</SelectItem>)}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">Define título, declaração e aviso prévio do PDF; não altera o cálculo. <Link to="/motivos-rescisao" className="underline">Gerenciar motivos</Link></p>
+          <p className="text-xs text-muted-foreground">Já vem preenchido pelo motivo da rescisão do passo 1; troque aqui se precisar. Define título, declaração e aviso prévio do PDF; não altera o cálculo. <Link to="/motivos-rescisao" className="underline">Gerenciar motivos</Link></p>
         </CardContent>
       </Card>
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { valorPorExtenso } from './extenso';
-import { resolverMotivo } from './motivos';
-import { montarDadosRescisao } from './montarDadosRescisao';
+import { resolverMotivo, MOTIVOS_RESCISAO } from './motivos';
+import { montarDadosRescisao, sugerirCodigoMotivo } from './montarDadosRescisao';
 
 describe('termo de rescisão', () => {
   it('escreve o valor por extenso', () => {
@@ -15,6 +15,25 @@ describe('termo de rescisão', () => {
   it('motivo do banco tem prioridade sobre o catálogo', () => {
     const m = resolverMotivo('sem_justa_causa', [{ codigo: 'sem_justa_causa', rotulo: 'X', subtitulo: 'Banco', motivoExtenso: 'x', avisoPrevio: 'indenizado', multaFgtsPercentual: 40 }]);
     expect(m.subtitulo).toBe('Banco');
+  });
+
+  it('motivo impresso é puxado do motivo do passo 1', () => {
+    expect(sugerirCodigoMotivo('dispensa_sem_justa_causa', MOTIVOS_RESCISAO)).toBe('sem_justa_causa');
+    expect(sugerirCodigoMotivo('comum_acordo', MOTIVOS_RESCISAO)).toBe('acordo_484a');
+    expect(sugerirCodigoMotivo('termino_contrato', MOTIVOS_RESCISAO)).toBe('termino_experiencia');
+  });
+
+  it('código renomeado na tabela é localizado pelo rótulo', () => {
+    const tabela = [
+      { codigo: 'scjc_2026', rotulo: 'Dispensa sem Justa Causa' },
+      { codigo: 'pedido_demissao', rotulo: 'Pedido de demissão' },
+    ];
+    expect(sugerirCodigoMotivo('dispensa_sem_justa_causa', tabela)).toBe('scjc_2026');
+    expect(sugerirCodigoMotivo('pedido_demissao', tabela)).toBe('pedido_demissao');
+  });
+
+  it('sem correspondência na tabela mantém o código mapeado', () => {
+    expect(sugerirCodigoMotivo('dispensa_justa_causa', [{ codigo: 'abc', rotulo: 'Outro' }])).toBe('justa_causa');
   });
 
   it('mapeia motivo da calculadora e natureza dos descontos sem alterar valores', () => {

@@ -14,6 +14,32 @@ export const MAPA_MOTIVO_CALC: Record<MotivoCalc, string> = {
   outros: 'outros',
 };
 
+const normalizar = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Motivo do passo 1 -> código impresso no termo, respeitando a tabela.
+ *
+ * Usa o código mapeado quando ele existe na lista; se a empresa o renomeou,
+ * procura pela linha cujo rótulo coincide com o rótulo do cálculo; se não
+ * achar nenhuma, devolve o código mapeado (o PDF cai no catálogo).
+ */
+export function sugerirCodigoMotivo(
+  motivo: MotivoCalc,
+  motivos: { codigo: string; rotulo: string }[],
+): string {
+  const code = MAPA_MOTIVO_CALC[motivo] ?? 'outros';
+  if (motivos.some((m) => m.codigo === code)) return code;
+  const alvo = normalizar(MOTIVO_LABELS[motivo] ?? '');
+  const porRotulo = motivos.find((m) => normalizar(m.rotulo) === alvo);
+  return porRotulo?.codigo ?? code;
+}
+
 const brl = formatCurrency;
 const iso = (d: Date | null) =>
   d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';

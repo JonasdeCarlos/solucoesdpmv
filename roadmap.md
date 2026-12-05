@@ -37,3 +37,4 @@
 - [ ] Validar fluxos com sessão interna e links reais — acesso autenticado indisponível no Supabase externo.
 - [ ] Ativar proteção contra senhas vazadas — exige configuração no Supabase externo pelo proprietário.
 - [ ] Publicar as alterações de bloqueio de indexação e dos links antigos dos prêmios — depende da publicação pelo proprietário.
+- [x] Puxar o motivo impresso do termo automaticamente do motivo da rescisão do passo 1; verificado no navegador com três motivos.
