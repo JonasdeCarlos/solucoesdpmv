@@ -5033,6 +5033,46 @@ export type Database = {
         }
         Relationships: []
       }
+      motivos_rescisao: {
+        Row: {
+          ativo: boolean
+          aviso_previo: string
+          codigo: string
+          declaracao: string | null
+          motivo_extenso: string
+          multa_fgts_percentual: number
+          ordem: number
+          rotulo: string
+          subtitulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          aviso_previo: string
+          codigo: string
+          declaracao?: string | null
+          motivo_extenso: string
+          multa_fgts_percentual?: number
+          ordem?: number
+          rotulo: string
+          subtitulo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          aviso_previo?: string
+          codigo?: string
+          declaracao?: string | null
+          motivo_extenso?: string
+          multa_fgts_percentual?: number
+          ordem?: number
+          rotulo?: string
+          subtitulo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       office_branding: {
         Row: {
           body_font: string

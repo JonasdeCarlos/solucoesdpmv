@@ -37,6 +37,7 @@ import AvisoEmpresasPage from "./pages/avisos/AvisoEmpresasPage";
 import AvisoDetailPage from "./pages/avisos/AvisoDetailPage";
 import MensageriaPage from "./pages/avisos/MensageriaPage";
 import UsuariosPage from "./pages/UsuariosPage";
+import MotivosRescisaoPage from "./pages/MotivosRescisaoPage";
 import BhLayout from "./components/bancohoras/BhLayout";
 import BhDashboardPage from "./pages/bancoHoras/BhDashboardPage";
 import BhImportPage from "./pages/bancoHoras/BhImportPage";
@@ -148,6 +149,7 @@ const App = () => (
              <Route path="/enquadramento-sindical" element={<CctEnquadramentoPage />} />
              <Route path="/gestao-cct/:id/perguntar" element={<CctAskPage />} />
               <Route path="/usuarios" element={<UsuariosPage />} />
+              <Route path="/motivos-rescisao" element={<MotivosRescisaoPage />} />
               <Route path="/taxa-servico" element={<TaxaServicoPage />} />
               <Route path="/bruto-alvo" element={<BrutoAlvoPage />} />
               <Route path="/liquido-bruto" element={<LiquidoBrutoPage />} />

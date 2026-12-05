@@ -17,7 +17,12 @@ import { detalharPeriodosFerias } from '@/utils/feriasPeriodos';
 import { numberToWords } from '@/utils/numberToWords';
 import ResultsTable from '@/components/ResultsTable';
 import { toast } from 'sonner';
-import { generateTermoPDF, generateDemonstrativoPDF, generateMemoriaPDF, generateTermoEMemoriaPDF } from '@/utils/pdfGenerator';
+import { generateDemonstrativoPDF } from '@/utils/pdfGenerator';
+import { Link } from 'react-router-dom';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { gerarTermoRescisaoPdf } from '@/lib/rescisao/gerarTermoRescisaoPdf';
+import { montarDadosRescisao, MAPA_MOTIVO_CALC } from '@/lib/rescisao/montarDadosRescisao';
+import { useMotivosRescisao, motivosAtivos } from '@/lib/rescisao/useMotivosRescisao';
 
 interface Step3Props {
   step1: Step1Data;
@@ -33,6 +38,9 @@ interface Step3Props {
 const Step3PartiesAndTerm = ({ step1, step2, verbas, data, onChange, onVerbaUpdate, onBack, onSave }: Step3Props) => {
   const { clientes } = useClientes();
   const [clienteOpen, setClienteOpen] = useState(false);
+  const { data: motivosRows } = useMotivosRescisao();
+  const motivosTermo = motivosAtivos(motivosRows);
+  const [motivoTermo, setMotivoTermo] = useState<string>(MAPA_MOTIVO_CALC[step1.motivo]);
   const clientesOrdenados = [...clientes].sort((a, b) =>
     a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' })
   );
@@ -128,13 +136,20 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
     toast.success('Termo copiado para a área de transferência!');
   };
 
+  const baixarTermo = (incluirMemoria: boolean) => {
+    const dados = montarDadosRescisao(step1, step2, data, verbas, motivoTermo);
+    const pdf = gerarTermoRescisaoPdf(dados, { motivosExternos: motivosTermo, incluirTestemunhas: false, incluirMemoria });
+    const nome = (data.empregadoNome || 'Empregado').trim().replace(/\s+/g, '_');
+    pdf.save(`Rescisao_${nome}.pdf`);
+  };
+
   const handleDownloadTerm = () => {
-    generateTermoPDF(step1, step2, data, verbas);
+    baixarTermo(false);
     toast.success('Termo PDF gerado!');
   };
 
   const handleDownloadTermoEMemoria = () => {
-    generateTermoEMemoriaPDF(step1, step2, data, verbas);
+    baixarTermo(true);
     toast.success('Termo + Memória de Cálculo gerados em um único PDF!');
   };
 
@@ -415,10 +430,6 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
     return lines.join('\n');
   };
 
-  const handleDownloadMemoria = () => {
-    generateMemoriaPDF(step1, step2, verbas);
-    toast.success('Memória de cálculo PDF gerada!');
-  };
 
   const handleCopyMemoria = () => {
     navigator.clipboard.writeText(generateMemoriaCalculo());
@@ -540,6 +551,25 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-xl">Motivo no Termo de Rescisão</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Label>Motivo impresso no termo</Label>
+          <Select value={motivoTermo} onValueChange={setMotivoTermo}>
+            <SelectTrigger aria-label="Motivo impresso no termo"><SelectValue placeholder="Selecione o motivo" /></SelectTrigger>
+            <SelectContent>
+              {!motivosTermo.some((m) => m.codigo === motivoTermo) && (
+                <SelectItem value={motivoTermo}>{step1.motivo === 'outros' ? (step1.motivoOutroTexto || 'Outros') : MOTIVO_LABELS[step1.motivo]}</SelectItem>
+              )}
+              {motivosTermo.map((m) => <SelectItem key={m.codigo} value={m.codigo}>{m.rotulo}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">Define título, declaração e aviso prévio do PDF; não altera o cálculo. <Link to="/motivos-rescisao" className="underline">Gerenciar motivos</Link></p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-xl">Dados do Empregado</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -601,9 +631,6 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
           </Button>
           <Button onClick={handleDownloadTermoEMemoria} className="gap-2">
             <FileText className="w-4 h-4" /> Termo + Memória (PDF)
-          </Button>
-          <Button onClick={handleDownloadMemoria} variant="outline" className="gap-2">
-            <Calculator className="w-4 h-4" /> Memória de Cálculo
           </Button>
           <Button onClick={handleCopyMemoria} variant="outline" className="gap-2">
             <Copy className="w-4 h-4" /> Copiar Memória
