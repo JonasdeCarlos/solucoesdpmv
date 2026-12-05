@@ -26,6 +26,8 @@ export interface ReciboData {
   recebedorCPF: string;
   cidadeUF: string;
   competencia: string; // MM/AAAA
+  /** Complemento de "referente ao ..."; vazio = salário da competência. */
+  referente?: string;
   diasUteis: number;
   diasNaoUteis: number;
   dataEmissao: string; // YYYY-MM-DD

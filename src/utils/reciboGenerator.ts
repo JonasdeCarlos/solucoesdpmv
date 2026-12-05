@@ -1,7 +1,6 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { gerarReciboPagamentoPdf, type DadosRecibo, type ItemRecibo } from '@/lib/recibo/gerarReciboPagamentoPdf';
 import { type ReciboData, type ReciboLinha, calcularTotaisRecibo } from '@/types/recibo';
-import { formatCurrency, formatDate } from '@/utils/formatters';
+import { formatCurrency } from '@/utils/formatters';
 import { numberToWords } from '@/utils/numberToWords';
 
 const MARGIN = 25;
@@ -30,115 +29,48 @@ function dataExtenso(dateStr: string): string {
   return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
-export function generateReciboPDF(recibo: ReciboData) {
-  const doc = new jsPDF('p', 'mm', 'a4');
+/** Texto padrão de "referente ao ...", usado quando o formulário não traz outro. */
+export function referentePadrao(competencia: string): string {
+  const c = competenciaExtenso(competencia);
+  return c ? `pagamento do salário de ${c.toLowerCase()}` : 'pagamento do salário';
+}
 
-  const { proventos, descontos, fgtsValor, baseFGTS, totalLiquido } = calcularTotaisRecibo(
-    recibo.linhas,
-    recibo.calcularFGTS,
-    recibo.aliquotaFGTS
-  );
+export function referenteRecibo(recibo: ReciboData): string {
+  return recibo.referente?.trim() || referentePadrao(recibo.competencia);
+}
 
-  // Emitido por (topo)
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(8);
-  doc.text(`Emitido por: ${recibo.emitidoPor}`, PAGE_WIDTH / 2, MARGIN, { align: 'center' });
-
-  // Título
-  let y = MARGIN + 12;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text('RECIBO DE PAGAMENTO', PAGE_WIDTH / 2, y, { align: 'center' });
-  y += 10;
-
-  // Parágrafo principal
-  const docLabel = recibo.clienteTipo === 'PJ' ? 'CNPJ' : 'CPF';
-  const entityLabel = recibo.clienteTipo === 'PJ' ? 'empresa' : 'empregador';
-  const paragrafo = `Recebi da ${entityLabel} ${recibo.clienteNome || '[EMPREGADOR]'}, ${docLabel} sob número ${recibo.clienteDoc || `[${docLabel}]`} o valor de ${formatCurrency(totalLiquido)} (${numberToWords(totalLiquido)}) referente ao pagamento do salário de ${competenciaExtenso(recibo.competencia) || '[COMPETÊNCIA]'}. Conforme a planilha abaixo demonstra.`;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  const lines = doc.splitTextToSize(paragrafo, CONTENT_WIDTH);
-  doc.text(lines, MARGIN, y, { align: 'justify', maxWidth: CONTENT_WIDTH });
-  y += lines.length * 5 + 6;
-
-  // Tabela de verbas
-  const tableRows: any[][] = recibo.linhas.map((l) => [
-    l.descricao,
-    l.pd,
-    l.ref,
-    formatCurrency(l.valor),
-  ]);
-
-  // Linha FGTS se ativo
+export function montarDadosRecibo(recibo: ReciboData): DadosRecibo {
+  const { fgtsValor, baseFGTS } = calcularTotaisRecibo(recibo.linhas, recibo.calcularFGTS, recibo.aliquotaFGTS);
+  const itens: ItemRecibo[] = recibo.linhas.map((l) => ({
+    descricao: l.descricao,
+    referencia: l.ref,
+    valor: l.valor,
+    natureza: l.pd === 'D' ? 'desconto' : 'provento',
+  }));
   if (recibo.calcularFGTS && fgtsValor > 0) {
-    tableRows.push(['FGTS', 'P', `${recibo.aliquotaFGTS}% s/ ${formatCurrency(baseFGTS)}`, formatCurrency(fgtsValor)]);
+    itens.push({
+      descricao: 'FGTS',
+      referencia: `${recibo.aliquotaFGTS}% s/ ${formatCurrency(baseFGTS)}`,
+      valor: fgtsValor,
+      natureza: 'provento',
+    });
   }
+  const comp = competenciaExtenso(recibo.competencia);
+  return {
+    pagador: { nome: recibo.clienteNome || '[EMPREGADOR]', documento: recibo.clienteDoc || '' },
+    recebedor: { nome: recibo.recebedorNome || '[NOME DO RECEBEDOR]', cpf: recibo.recebedorCPF || '' },
+    referente: referenteRecibo(recibo),
+    subtitulo: comp ? `Competência ${comp.replace(' de ', '/')}` : undefined,
+    itens,
+    local: recibo.cidadeUF,
+    data: recibo.dataEmissao,
+  };
+}
 
-  // Total
-  tableRows.push([
-    { content: 'TOTAL', styles: { fontStyle: 'bold' as const } },
-    '',
-    '',
-    { content: formatCurrency(totalLiquido), styles: { fontStyle: 'bold' as const } },
-  ]);
-
-  autoTable(doc, {
-    startY: y,
-    margin: { left: MARGIN, right: MARGIN },
-    head: [['DESCRIÇÃO', 'P/D', 'REF.', 'VALOR']],
-    body: tableRows,
-    styles: {
-      fontSize: 9,
-      cellPadding: 2.5,
-      lineColor: [0, 0, 0],
-      lineWidth: 0.2,
-      textColor: [0, 0, 0],
-    },
-    headStyles: {
-      fillColor: [40, 40, 40],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      halign: 'center',
-    },
-    columnStyles: {
-      0: { cellWidth: 80 },
-      1: { cellWidth: 15, halign: 'center' },
-      2: { cellWidth: 25, halign: 'center' },
-      3: { cellWidth: 40, halign: 'right' },
-    },
-    alternateRowStyles: {
-      fillColor: [245, 245, 245],
-    },
-  });
-
-  y = (doc as any).lastAutoTable.finalY + 15;
-
-  // Data e local
-  if (y + 30 > 280) {
-    doc.addPage();
-    y = MARGIN;
-  }
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.text(`${recibo.cidadeUF}, ${dataExtenso(recibo.dataEmissao)}.`, PAGE_WIDTH / 2, y, { align: 'center' });
-  y += 20;
-
-  // Assinatura - centralizada
-  const sigWidth = 100;
-  const sigX = (PAGE_WIDTH - sigWidth) / 2;
-  doc.setLineWidth(0.3);
-  doc.line(sigX, y, sigX + sigWidth, y);
-  y += 5;
-  doc.setFontSize(10);
-  doc.text(recibo.recebedorNome || '[NOME DO RECEBEDOR]', PAGE_WIDTH / 2, y, { align: 'center' });
-  if (recibo.recebedorCPF && recibo.recebedorCPF.trim()) {
-    y += 5;
-    doc.text(`CPF: ${recibo.recebedorCPF}`, PAGE_WIDTH / 2, y, { align: 'center' });
-  }
-
-  doc.save(`recibo-${recibo.competencia.replace('/', '-')}.pdf`);
+export function generateReciboPDF(recibo: ReciboData) {
+  const pdf = gerarReciboPagamentoPdf(montarDadosRecibo(recibo));
+  const nome = (recibo.recebedorNome || 'Recebedor').trim().replace(/\s+/g, '_');
+  pdf.save(`Recibo_${nome}_${(recibo.competencia || '').replace('/', '-')}.pdf`);
 }
 
 export function generateReciboTexto(recibo: ReciboData): string {
@@ -151,9 +83,8 @@ export function generateReciboTexto(recibo: ReciboData): string {
   const docLabel = recibo.clienteTipo === 'PJ' ? 'CNPJ' : 'CPF';
   const entityLabel = recibo.clienteTipo === 'PJ' ? 'empresa' : 'empregador';
 
-  let text = `Emitido por: ${recibo.emitidoPor}\n\n`;
-  text += `RECIBO DE PAGAMENTO\n\n`;
-  text += `Recebi da ${entityLabel} ${recibo.clienteNome || '[EMPREGADOR]'}, ${docLabel} sob número ${recibo.clienteDoc || `[${docLabel}]`} o valor de ${formatCurrency(totalLiquido)} (${numberToWords(totalLiquido)}) referente ao pagamento do salário de ${competenciaExtenso(recibo.competencia) || '[COMPETÊNCIA]'}. Conforme a planilha abaixo demonstra.\n\n`;
+  let text = `RECIBO DE PAGAMENTO\n\n`;
+  text += `Recebi da ${entityLabel} ${recibo.clienteNome || '[EMPREGADOR]'}, ${docLabel} sob número ${recibo.clienteDoc || `[${docLabel}]`} o valor de ${formatCurrency(totalLiquido)} (${numberToWords(totalLiquido)}) referente ao ${referenteRecibo(recibo)}. Conforme a planilha abaixo demonstra.\n\n`;
 
   text += `DESCRIÇÃO | P/D | REF. | VALOR\n`;
   text += `${'—'.repeat(50)}\n`;

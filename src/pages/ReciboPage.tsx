@@ -19,7 +19,7 @@ import {
   createEmptyReciboData, createEmptyLinha,
   calcularValorLinha, calcularTotaisRecibo,
 } from '@/types/recibo';
-import { generateReciboPDF, generateReciboTexto } from '@/utils/reciboGenerator';
+import { generateReciboPDF, generateReciboTexto, referentePadrao } from '@/utils/reciboGenerator';
 import { formatCurrency, formatCurrencyInput, parseCurrencyToNumber } from '@/utils/formatters';
 import { quintoDiaUtilSubsequente, contarDiasUteisMes } from '@/utils/feriados';
 import { Plus, Trash2, FileDown, Copy, Calculator, CalendarDays, Save, FolderOpen } from 'lucide-react';
@@ -489,6 +489,18 @@ const ReciboPage = () => {
                 placeholder="01/2026"
               />
             </div>
+          </div>
+
+          <div>
+            <Label>Referente ao</Label>
+            <Input
+              value={recibo.referente ?? ''}
+              onChange={(e) => setRecibo((prev) => ({ ...prev, referente: e.target.value }))}
+              placeholder={referentePadrao(recibo.competencia)}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Ex.: pagamento de férias, adiantamento salarial de dezembro de 2026. Em branco, usa o salário da competência.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
