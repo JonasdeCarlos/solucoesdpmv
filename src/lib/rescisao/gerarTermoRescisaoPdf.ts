@@ -494,13 +494,16 @@ export function gerarTermoRescisaoPdf(dados: DadosRescisao, op: OpcoesPdf = {}):
     }
 
     // Total final
-    y = garantir(y, 17);
+    // Mantém o total e a assinatura juntos, inclusive em memórias extensas.
+    y = garantir(y, 44);
     fill(MARROM); doc.roundedRect(MX, y, LARG, 16, 1.5, 1.5, "F");
     fill(VERDE); doc.rect(MX, y + 14.5, LARG, 1.5, "F");
     fonte(7.5, "bold"); cor([210, 214, 196]); espacado("LÍQUIDO DA RESCISÃO", MX + 5, y + 6, 0.8);
     fonte(7.2, "italic"); cor([220, 222, 208]);
     doc.text(doc.splitTextToSize(extenso, LARG - 60)[0], MX + 5, y + 10.8);
     fonte(14, "bold"); cor(BRANCO); doc.text(brl(liquido), MX + LARG - 5, y + 9.5, { align: "right" });
+    y += 35;
+    assinar((PAG_L - aW) / 2, dados.empregado.nome, "ASSINATURA DO EMPREGADO(A)", y);
   }
 
   /* ---------- rodapé em todas as páginas ---------- */
