@@ -1,7 +1,8 @@
 # 13º Salário no Recibo Avulso
-- [ ] Criar cálculo de avos, médias, parcelas e complemento com impostos parametrizados.
-- [ ] Incluir formulário, resumo, histórico protegido e preenchimento pelos cadastros existentes.
-- [ ] Reutilizar recibo PDF e emitir memória separada; testar regras e conferir fluxo na tela.
+- [x] Criar cálculo de avos, médias, parcelas e complemento com impostos parametrizados; 38 testes passaram incluindo compatibilidade dos módulos existentes.
+- [x] Incluir formulário, resumo, histórico protegido e preenchimento pelos cadastros existentes; retirar permissões anônimas herdadas da nova tabela.
+- [x] Reutilizar recibo PDF e emitir memória separada; conferir PDFs e fluxo de emissão, histórico, reemissão e duplicação com dados simulados, em computador e celular.
+- [ ] Validar emissão e histórico com conta real — sessão indisponível no Supabase externo; não foram criados recibos reais.
 
 # Solicitação de ASO
 - [x] Corrigir a data de nascimento lida no formato brasileiro antes de salvar a solicitação; seis testes do módulo e três testes da função passaram.

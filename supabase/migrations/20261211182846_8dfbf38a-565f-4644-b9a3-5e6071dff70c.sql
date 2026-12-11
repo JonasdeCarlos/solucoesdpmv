@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.decimo_terceiro_recibos FROM anon;
