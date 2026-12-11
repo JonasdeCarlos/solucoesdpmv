@@ -1,3 +1,8 @@
+# 13º Salário no Recibo Avulso
+- [ ] Criar cálculo de avos, médias, parcelas e complemento com impostos parametrizados.
+- [ ] Incluir formulário, resumo, histórico protegido e preenchimento pelos cadastros existentes.
+- [ ] Reutilizar recibo PDF e emitir memória separada; testar regras e conferir fluxo na tela.
+
 # Solicitação de ASO
 - [x] Corrigir a data de nascimento lida no formato brasileiro antes de salvar a solicitação; seis testes do módulo e três testes da função passaram.
 - [x] Manter os dados do documento preenchidos por usuário até a emissão, sem armazenar os arquivos no navegador; restauração, isolamento e limpeza testados.
