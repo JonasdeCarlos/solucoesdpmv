@@ -3529,6 +3529,52 @@ export type Database = {
         }
         Relationships: []
       }
+      decimo_terceiro_recibos: {
+        Row: {
+          ano: number
+          created_at: string
+          created_by: string
+          empresa_id: string | null
+          entradas: NonNullable<Json>
+          funcionario_chave: string
+          funcionario_nome: string
+          id: string
+          resultado: NonNullable<Json>
+          tabelas: NonNullable<Json>
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          created_at?: string
+          created_by?: string
+          empresa_id?: string | null
+          entradas: NonNullable<Json>
+          funcionario_chave: string
+          funcionario_nome: string
+          id?: string
+          resultado: NonNullable<Json>
+          tabelas: NonNullable<Json>
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          ano?: number
+          created_at?: string
+          created_by?: string
+          empresa_id?: string | null
+          entradas?: NonNullable<Json>
+          funcionario_chave?: string
+          funcionario_nome?: string
+          id?: string
+          resultado?: NonNullable<Json>
+          tabelas?: NonNullable<Json>
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dp_segmentos: {
         Row: {
           created_at: string

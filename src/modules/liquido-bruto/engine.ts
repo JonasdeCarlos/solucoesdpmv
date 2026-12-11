@@ -47,6 +47,8 @@ export interface OutroDesconto {
 
 export interface ParametrosSimulacao {
   cargoConfianca?: boolean;
+  /** Ausente mantém a seleção atual; false usa somente as deduções legais. */
+  descontoSimplificado?: boolean;
   dependentes: number;
   assistencial: DescontoVariavel;
   vt: { ativo: boolean; custo: number };
@@ -145,8 +147,8 @@ function calcularLiquidoC(brutoC: number, p: ParametrosSimulacao, t: TabelasLega
   const baseSimpC = brutoC - toCents(pi.desconto_simplificado);
   const impLegalC = aplicarTabela(t.irrf, baseLegalC).valorC;
   const impSimpC = aplicarTabela(t.irrf, baseSimpC).valorC;
-  const regime: RegimeIrrf = impSimpC < impLegalC ? 'simplificado' : 'legal';
-  const impostoC = Math.min(impLegalC, impSimpC);
+  const regime: RegimeIrrf = p.descontoSimplificado !== false && impSimpC < impLegalC ? 'simplificado' : 'legal';
+  const impostoC = regime === 'simplificado' ? impSimpC : impLegalC;
 
   let reducaoC = 0;
   if (brutoC <= toCents(pi.redutor_limite_isencao)) reducaoC = impostoC;

@@ -40,6 +40,7 @@ const SUAVE: RGB = [112, 110, 96];
 const BRANCO: RGB = [255, 255, 255];
 const CLARO: RGB = [210, 214, 196];
 const VERMELHO: RGB = [150, 60, 45];
+export const reciboPalette = { verde: VERDE, marrom: MARROM, card: CARD, linha: LINHA, texto: TEXTO, suave: SUAVE, branco: BRANCO };
 
 const PAG_L = 210, PAG_A = 297, MX = 16;
 const LARG = PAG_L - MX * 2;

@@ -13,6 +13,7 @@ import { useClientes } from '@/hooks/useClientes';
 import { useVerbas } from '@/hooks/useVerbas';
 import { useFeriadosMunicipais } from '@/hooks/useFeriadosMunicipais';
 import { VacationReceiptModule } from '@/components/recibo/VacationReceiptModule';
+import { DecimoTerceiroModule } from '@/modules/decimo-terceiro/DecimoTerceiroModule';
 import VerbasPage from '@/pages/VerbasPage';
 import {
   type ReciboData, type ReciboLinha,
@@ -362,8 +363,9 @@ const ReciboPage = () => {
       </div>
 
       <Tabs defaultValue="recibo-avulso" className="space-y-6">
-        <TabsList className="flex w-full max-w-2xl justify-start">
+        <TabsList className="flex w-full h-auto flex-wrap justify-start">
           <TabsTrigger value="recibo-avulso">Recibo Avulso</TabsTrigger>
+          <TabsTrigger value="decimo-terceiro">13º Salário</TabsTrigger>
           <TabsTrigger value="ferias">Cálculo de Férias + Emissão de Recibo</TabsTrigger>
           <TabsTrigger value="verbas">Verbas</TabsTrigger>
         </TabsList>
@@ -910,6 +912,10 @@ const ReciboPage = () => {
         </CardContent>
       </Card>
 
+        </TabsContent>
+
+        <TabsContent value="decimo-terceiro" forceMount className="data-[state=inactive]:hidden">
+          <DecimoTerceiroModule />
         </TabsContent>
 
         <TabsContent value="ferias">
