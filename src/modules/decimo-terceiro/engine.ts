@@ -43,7 +43,9 @@ export function calcular13(p: Entrada13, t: TabelasLegais): Resultado13 {
   const baseMensal = arred(salarioFixo + totalMedias), integral = arred(baseMensal / 12 * avos);
   const deducoesIR = total(p.adicionais.filter(a => a.natureza === 'desconto' && a.deduzIR).map(a => a.valor));
   const params = { ...parametrosVazios(), dependentes: p.dependentes, descontoSimplificado: p.simplificado, pensao: { ativo: true, tipo: 'fixo' as const, valor: deducoesIR } };
-  const tributos = calcularLiquido(integral, params, t);
+  // Old saved inputs retain their original tax treatment; new inputs explicitly opt out.
+  const tabelasCalculo = p.calcularINSS === false ? { ...t, inss: [{ faixa: 1, limite_superior: 0, aliquota: 0, parcela_deduzir: 0 }] } : t;
+  const tributos = calcularLiquido(integral, params, tabelasCalculo);
   const primeira = p.tipo === 'primeira', comp = p.tipo === 'complemento';
   const principal = arred(primeira ? integral / 2 : comp ? integral - p.pagoAnterior : integral);
   const inss = primeira ? 0 : comp ? Math.max(0, arred(tributos.inss - p.inssAnterior)) : tributos.inss;

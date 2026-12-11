@@ -1,4 +1,6 @@
 # 13º Salário no Recibo Avulso
+- [x] Destacar preenchimento na hora sem cadastro; emissão manual e download conferidos na tela com dados e salvamento simulados.
+- [x] Calcular INSS somente quando indicado, desmarcado nos novos recibos; preservar recibos anteriores. Opção conferida na tela e 42 testes passaram.
 - [x] Criar cálculo de avos, médias, parcelas e complemento com impostos parametrizados; 38 testes passaram incluindo compatibilidade dos módulos existentes.
 - [x] Incluir formulário, resumo, histórico protegido e preenchimento pelos cadastros existentes; retirar permissões anônimas herdadas da nova tabela.
 - [x] Reutilizar recibo PDF e emitir memória separada; conferir PDFs e fluxo de emissão, histórico, reemissão e duplicação com dados simulados, em computador e celular.

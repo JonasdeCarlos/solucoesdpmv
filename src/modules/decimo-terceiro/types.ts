@@ -20,7 +20,7 @@ export interface Entrada13 {
   rubricas: RubricaMedia[]; incluirDezembro: boolean; divisorHoras: number;
   divisorMedia: 'trabalhados' | 'fixo'; mesesFixos: number;
   adiantamento: number; pagoAnterior: number; inssAnterior: number; irrfAnterior: number;
-  simplificado: boolean; aliquotaFGTS: number; adicionais: Adicional[];
+  simplificado: boolean; calcularINSS?: boolean; aliquotaFGTS: number; adicionais: Adicional[];
 }
 export interface Avo { mes: number; dias: number; automatico: boolean; conta: boolean; observacao: string; ajustado: boolean; noPeriodo: boolean }
 export interface MediaCalculada { descricao: string; tipo: RubricaMedia['tipo']; percentual: number; valores: number[]; meses: number[]; soma: number; divisor: number; quantidadeMedia: number; valorHora: number; media: number; pronta: boolean }
@@ -39,5 +39,5 @@ export interface Recibo13Salvo {
 export function novaEntrada(): Entrada13 {
   const hoje = new Date();
   const data = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-  return { empresaId: '', empresaNome: '', empresaDoc: '', endereco: '', funcionarioId: '', nome: '', cpf: '', cargo: '', admissao: '', salario: 0, dependentes: 0, ano: hoje.getFullYear(), pagamento: data, local: 'Monte Verde', tipo: 'segunda', remuneracao: 'fixo', ajustes: {}, rubricas: [], incluirDezembro: false, divisorHoras: 220, divisorMedia: 'trabalhados', mesesFixos: 11, adiantamento: 0, pagoAnterior: 0, inssAnterior: 0, irrfAnterior: 0, simplificado: false, aliquotaFGTS: 8, adicionais: [] };
+  return { empresaId: '', empresaNome: '', empresaDoc: '', endereco: '', funcionarioId: '', nome: '', cpf: '', cargo: '', admissao: '', salario: 0, dependentes: 0, ano: hoje.getFullYear(), pagamento: data, local: 'Monte Verde', tipo: 'segunda', remuneracao: 'fixo', ajustes: {}, rubricas: [], incluirDezembro: false, divisorHoras: 220, divisorMedia: 'trabalhados', mesesFixos: 11, adiantamento: 0, pagoAnterior: 0, inssAnterior: 0, irrfAnterior: 0, simplificado: false, calcularINSS: false, aliquotaFGTS: 8, adicionais: [] };
 }

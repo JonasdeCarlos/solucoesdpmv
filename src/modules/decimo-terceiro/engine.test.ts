@@ -23,9 +23,32 @@ const t: TabelasLegais = {
   ],
   parametros: { deducao_dependente: 189.59, desconto_simplificado: 607.2, redutor_limite_isencao: 5000, redutor_valor_max: 312.89, redutor_limite_final: 7350, redutor_constante: 978.62, redutor_coeficiente: .133145 }
 };
-const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
+const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), calcularINSS: true, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
 const salvar = (p: Entrada13, id = 'recibo'): Recibo13Salvo => ({ id, empresa_id: p.empresaId, funcionario_chave: chaveFuncionario(p), funcionario_nome: p.nome, ano: p.ano, tipo: p.tipo, entradas: p, resultado: calcular13(p,t), tabelas: t, created_at: '2026-12-01' });
 describe('13º salário — regras do pedido', () => {
+  it('novos recibos não calculam INSS até a opção ser indicada', () => {
+    expect(novaEntrada().calcularINSS).toBe(false);
+    const r = calcular13(entrada({ calcularINSS: false, tipo: 'unica' }), t);
+    expect(r.inss).toBe(0); expect(r.liquido).toBe(3000);
+    expect(r.itens.some(i => i.descricao === 'INSS sobre 13º salário')).toBe(false);
+    expect(r.faixasInss).toEqual([]);
+  });
+  it('sem INSS não deduz contribuição inexistente da base do IR', () => {
+    const r = calcular13(entrada({ salario: 6000, calcularINSS: false }), t);
+    expect(r.tributos.inss).toBe(0); expect(r.tributos.baseIrrfLegal).toBe(6000);
+    expect(r.irrf).toBe(561.52);
+  });
+  it('mantém o cálculo de recibos antigos sem a nova opção', () => {
+    expect(calcular13(entrada({ calcularINSS: undefined }), t).inss).toBe(248.60);
+  });
+  it('permite emitir para empresa e funcionário preenchidos na hora, sem cadastro ou CPF', () => {
+    const p = entrada({ empresaId: '', funcionarioId: '', cpf: '', tipo: 'unica' });
+    const r = calcular13(p, t);
+    expect(r.erros).toEqual([]);
+    expect(chaveFuncionario(p)).toBe('ANA SOUZA|2020-01-01');
+    expect(dadosRecibo13(p, r).recebedor.nome).toBe(p.nome);
+    expect(recibo13Pdf(p, r).getNumberOfPages()).toBe(1);
+  });
   it('conta o mês com 15 dias, mas não com 14', () => {
     expect(gradeAvos(entrada({ admissao: '2026-01-17' }))[0].conta).toBe(true);
     expect(gradeAvos(entrada({ admissao: '2026-01-18' }))[0].conta).toBe(false);

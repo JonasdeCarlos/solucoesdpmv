@@ -79,10 +79,12 @@ export function DecimoTerceiroModule() {
     finally { setBusy(false); }
   }
   function selecionarEmpresa(value: string) {
+    if (value === '__manual') { setId(null); patch({ empresaId: '', funcionarioId: '' }); return; }
     const c = clientes.find(c => c.id === value); if (!c) return;
     setId(null); setP(prev => ({ ...novaEntrada(), ano: prev.ano, pagamento: prev.pagamento, empresaId: c.id, empresaNome: c.nome, empresaDoc: c.tipo === 'PJ' ? c.cnpj : c.cpf, endereco: c.endereco }));
   }
   function selecionarFuncionario(value: string) {
+    if (value === '__manual') { setId(null); patch({ funcionarioId: '' }); return; }
     const f = funcionarios.find(f => f.id === value); if (!f) return;
     setId(null); setP(prev => ({ ...novaEntrada(), empresaId: prev.empresaId, empresaNome: prev.empresaNome, empresaDoc: prev.empresaDoc, endereco: prev.endereco, ano: prev.ano, pagamento: prev.pagamento, tipo: prev.tipo, funcionarioId: f.id, nome: f.nome, cpf: f.cpf, cargo: f.cargo, admissao: f.admissao, salario: f.salario, dependentes: f.dependentes }));
   }
@@ -90,9 +92,10 @@ export function DecimoTerceiroModule() {
     <div className="flex flex-wrap justify-between items-center gap-3"><h2 className="text-xl font-bold">13º Salário</h2><Button variant="outline" disabled={busy} onClick={() => { setId(null); setP(novaEntrada()); }}><Plus className="mr-2 h-4 w-4" />Novo recibo</Button></div>
     <section className="space-y-4">
       <h3 className="font-semibold text-lg">Empresa e funcionário</h3>
+      <p className="text-sm text-muted-foreground">Não é necessário cadastrar o funcionário ou a empresa. Preencha os dados abaixo para calcular e emitir o recibo; os cadastros são apenas uma opção para facilitar o preenchimento.</p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Escolha label="Empresa cadastrada" value={p.empresaId} onChange={selecionarEmpresa} options={clientes.map(c => ({ value: c.id, label: c.nome }))} />
-        <Escolha label="Funcionário cadastrado" value={p.funcionarioId} onChange={selecionarFuncionario} options={funcionarios.map(f => ({ value: f.id, label: f.nome }))} />
+        <Escolha label="Empresa cadastrada (opcional)" value={p.empresaId || '__manual'} onChange={selecionarEmpresa} options={[{ value: '__manual', label: 'Preencher empresa na hora' }, ...clientes.map(c => ({ value: c.id, label: c.nome }))]} />
+        <Escolha label="Funcionário cadastrado (opcional)" value={p.funcionarioId || '__manual'} onChange={selecionarFuncionario} options={[{ value: '__manual', label: 'Preencher funcionário na hora' }, ...funcionarios.map(f => ({ value: f.id, label: f.nome }))]} />
         <Campo label="Empresa / pagador" value={p.empresaNome} onChange={v => patch({ empresaNome: v })} />
         <Campo label="CNPJ / CPF do pagador" value={p.empresaDoc} onChange={v => patch({ empresaDoc: v })} />
         <Campo label="Endereço do pagador" value={p.endereco} onChange={v => patch({ endereco: v })} />
@@ -115,6 +118,8 @@ export function DecimoTerceiroModule() {
       {p.tipo === 'segunda' && <Dinheiro label="Adiantamento da 1ª parcela (R$)" value={p.adiantamento} onChange={v => patch({ adiantamento: v })} />}
       {p.tipo === 'complemento' && <div className="grid sm:grid-cols-3 gap-4"><Dinheiro label="13º já pago — bruto, sem adicionais (R$)" value={p.pagoAnterior} onChange={v => patch({ pagoAnterior: v })} /><Dinheiro label="INSS já retido (R$)" value={p.inssAnterior} onChange={v => patch({ inssAnterior: v })} /><Dinheiro label="IRRF já retido (R$)" value={p.irrfAnterior} onChange={v => patch({ irrfAnterior: v })} /></div>}
       {p.tipo !== 'primeira' && <label className="flex items-center gap-2 text-sm"><Checkbox checked={p.simplificado} onCheckedChange={v => patch({ simplificado: v === true })} />Permitir desconto simplificado do IRRF quando mais vantajoso</label>}
+      <label className="flex items-center gap-2 text-sm"><Checkbox checked={p.calcularINSS !== false} onCheckedChange={v => patch({ calcularINSS: v === true })} />Calcular INSS sobre o 13º salário</label>
+      <p className="text-sm text-muted-foreground">O INSS só será descontado se esta opção estiver marcada. Na 1ª parcela, não há desconto de INSS, mesmo com a opção marcada.</p>
       <Campo label="FGTS informativo (%)" type="number" min={0} value={p.aliquotaFGTS} onChange={v => patch({ aliquotaFGTS: Number(v) })} />
     </section>
     <section className="space-y-4 border-t pt-6"><div className="flex items-center gap-3"><h3 className="font-semibold text-lg">Avos por mês</h3><Badge variant="secondary">{grade.filter(a => a.conta).length}/12</Badge></div>
