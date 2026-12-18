@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -7,9 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Lock, Loader2 } from 'lucide-react';
 import { useOfficeAuth } from '@/hooks/useOfficeAuth';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 
 const EscritorioLoginPage = () => {
-  const { login } = useOfficeAuth();
+  const { login, loginError } = useOfficeAuth();
+  const { user, loading } = useAuth();
   const [pwd, setPwd] = useState('');
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
@@ -22,8 +24,6 @@ const EscritorioLoginPage = () => {
     if (ok) {
       toast.success('Acesso liberado');
       nav('/admissao/escritorio');
-    } else {
-      toast.error('Senha incorreta');
     }
   };
 
@@ -39,7 +39,15 @@ const EscritorioLoginPage = () => {
             Área restrita aos membros do escritório.
           </p>
         </div>
-        <form onSubmit={handle} className="space-y-3">
+        {loading ? <p className="text-sm text-muted-foreground">Verificando sua sessão...</p> : !user ? (
+          <div className="space-y-3">
+            <p className="text-sm">Entre primeiro com seu e-mail e senha do sistema. Depois, informe a senha do escritório.</p>
+            <Button asChild className="w-full">
+              <Link to="/auth?retorno=admissoes">Entrar com minha conta</Link>
+            </Button>
+          </div>
+        ) : <form onSubmit={handle} className="space-y-3">
+          <p className="text-sm text-muted-foreground">Conta conectada. Informe a senha do escritório para continuar.</p>
           <div>
             <Label htmlFor="pwd">Senha</Label>
             <Input
@@ -48,6 +56,7 @@ const EscritorioLoginPage = () => {
               value={pwd}
               onChange={(e) => setPwd(e.target.value)}
               autoFocus
+              autoComplete="current-password"
               required
             />
           </div>
@@ -55,7 +64,9 @@ const EscritorioLoginPage = () => {
             {busy && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
             Entrar
           </Button>
-        </form>
+          {loginError && <p role="alert" className="text-sm text-destructive">{loginError}</p>}
+          {loginError.includes('sessão') && <Button asChild variant="outline" className="w-full"><Link to="/auth?retorno=admissoes">Entrar com minha conta</Link></Button>}
+        </form>}
       </Card>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, Navigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import { useAuth } from '@/hooks/useAuth';
@@ -13,6 +13,8 @@ import logoMonteVerde from '@/assets/logo-monte-verde.png';
 
 const AuthPage = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const destination = params.get('retorno') === 'admissoes' ? '/admissao/escritorio/login' : '/';
   const { user, loading } = useAuth();
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
@@ -21,8 +23,8 @@ const AuthPage = () => {
   const [resetSent, setResetSent] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) navigate('/', { replace: true });
-  }, [user, loading, navigate]);
+    if (!loading && user) navigate(destination, { replace: true });
+  }, [user, loading, navigate, destination]);
 
   if (loading) {
     return (
@@ -32,7 +34,7 @@ const AuthPage = () => {
     );
   }
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={destination} replace />;
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();

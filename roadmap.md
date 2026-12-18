@@ -1,4 +1,6 @@
 # Formulários de admissão
+- [x] Corrigir entrada sem sessão e retorno após login; mensagens de sessão, autorização e senha distintas, quatro testes passaram e fluxo conferido com rede simulada.
+- [ ] Validar senha do escritório com conta real — sessão indisponível no Supabase externo; senha não alterada.
 - [x] Acrescentar marcação persistente de pré-admissão no cadastro e na ficha, com identificação na lista, sem apagar formulários ou respostas.
 - [x] Conferir marcar, desmarcar, recarregar e falha ao salvar com dados simulados; quatro testes passaram e a identificação na lista foi conferida.
 - [ ] Validar gravação com conta real — sessão indisponível no Supabase externo; nenhum formulário real foi criado, alterado ou apagado.
