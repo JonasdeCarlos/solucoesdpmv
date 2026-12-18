@@ -1741,6 +1741,17 @@ export default function CargosTab({ client_id, cliente }: { client_id: string; c
                 </div>
               </div>
               <Textarea rows={6} value={(draft.atividades||[]).join('\n')} onChange={e=>setDraft({...draft,atividades:e.target.value.split('\n').filter(Boolean)})}/>
+              <div className="mt-2 flex items-center gap-2 flex-wrap">
+                <Button type="button" size="sm" variant="outline" disabled={!(draft.atividades || []).some((atividade: string) => atividade.trim())}
+                  onClick={async () => {
+                    const ok = await copiarCargoWord({ nome: draft.nome, atividades: draft.atividades }, cliente?.nome);
+                    if (ok) toast.success('Atividades formatadas copiadas. Cole no Word mantendo a formatação original.');
+                    else toast.error('Não foi possível copiar com formatação. Permita o acesso à área de transferência e tente novamente.');
+                  }}>
+                  <Copy className="w-3 h-3 mr-1"/>Copiar atividades para Word
+                </Button>
+                <p className="text-xs text-muted-foreground">Copia as atividades com listas e negrito. No Word, use “Manter formatação original”.</p>
+              </div>
             </div>
             <div><Label className="text-xs">Escolaridade</Label><Input value={draft.requisitos?.escolaridade||''} onChange={e=>setDraft({...draft,requisitos:{...draft.requisitos,escolaridade:e.target.value}})}/></div>
             <div><Label className="text-xs">Experiência</Label><Input value={draft.requisitos?.experiencia||''} onChange={e=>setDraft({...draft,requisitos:{...draft.requisitos,experiencia:e.target.value}})}/></div>
