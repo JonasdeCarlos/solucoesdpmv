@@ -48,7 +48,7 @@ export function memoria13Pdf(p: Entrada13, r: Resultado13, t: TabelasLegais) {
     ]);
   }
   table('Resumo do pagamento', ['Descrição', 'Provento', 'Desconto'], [...r.itens.map(i => [i.descricao, i.natureza === 'provento' ? formatCurrency(i.valor) : '', i.natureza === 'desconto' ? formatCurrency(i.valor) : '']), ['TOTAL LÍQUIDO', formatCurrency(r.liquido), '']]);
-  if (r.fgts) table('FGTS — apenas informativo, não integra o líquido', ['Alíquota', 'Valor sobre esta parcela'], [[`${p.aliquotaFGTS}%`, formatCurrency(r.fgts)]]);
+  if (r.fgts) table(p.incluirFGTSNoRecibo ? 'FGTS — incluído no recibo e no líquido' : 'FGTS — apenas informativo, não integra o líquido', ['Alíquota', 'Valor sobre esta parcela'], [[`${p.aliquotaFGTS}%`, formatCurrency(r.fgts)]]);
   if (y > 240) { doc.addPage(); y = 18; }
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...c.texto);
   doc.text(`${p.local}, ${dataBR(p.pagamento)}.`, 105, y, { align: 'center' });

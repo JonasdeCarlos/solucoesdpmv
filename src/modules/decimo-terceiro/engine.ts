@@ -54,6 +54,8 @@ export function calcular13(p: Entrada13, t: TabelasLegais): Resultado13 {
   if (p.tipo === 'segunda') itens.push({ descricao: 'Adiantamento da 1ª parcela', valor: arred(p.adiantamento), natureza: 'desconto' });
   itens.push({ descricao: 'INSS sobre 13º salário', valor: inss, natureza: 'desconto' }, { descricao: 'IRRF exclusivo sobre 13º salário', valor: irrf, natureza: 'desconto' });
   itens.push(...p.adicionais.map(a => ({ descricao: a.descricao, valor: arred(a.valor), natureza: a.natureza })));
+  const fgts = arred((primeira ? principal : comp ? Math.max(0, principal) : integral - (p.tipo === 'segunda' ? p.adiantamento : 0)) * p.aliquotaFGTS / 100);
+  if (p.incluirFGTSNoRecibo && fgts > 0) itens.push({ descricao: 'FGTS', referencia: `${p.aliquotaFGTS}%`, valor: fgts, natureza: 'provento' });
   const proventos = total(itens.filter(i => i.natureza === 'provento').map(i => i.valor)), descontos = total(itens.filter(i => i.natureza === 'desconto').map(i => i.valor));
   const erros: string[] = [];
   if (!p.nome.trim() || !p.empresaNome.trim()) erros.push('Preencha a empresa e o funcionário.');
@@ -76,7 +78,7 @@ export function calcular13(p: Entrada13, t: TabelasLegais): Resultado13 {
     anterior = ate;
     return { faixa: f.faixa, de, ate, base, aliquota: f.aliquota, valor: base > 0 ? arred(acumulado - previo) : 0 };
   }).filter(f => f.base > 0);
-  return { grade, avos, medias, salarioFixo, totalMedias, baseMensal, integral, principal, tributos, faixasInss, inss, irrf, fgts: arred((primeira ? principal : comp ? Math.max(0, principal) : integral - (p.tipo === 'segunda' ? p.adiantamento : 0)) * p.aliquotaFGTS / 100), itens: itens.filter(i => i.valor !== 0), proventos, descontos, liquido: arred(proventos - descontos), erros };
+  return { grade, avos, medias, salarioFixo, totalMedias, baseMensal, integral, principal, tributos, faixasInss, inss, irrf, fgts, itens: itens.filter(i => i.valor !== 0), proventos, descontos, liquido: arred(proventos - descontos), erros };
 }
 export function chaveFuncionario(p: Entrada13) {
   return p.cpf.replace(/\D/g, '') || p.funcionarioId || `${p.nome.trim().toLocaleUpperCase('pt-BR')}|${p.admissao}`;

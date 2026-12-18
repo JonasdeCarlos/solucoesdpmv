@@ -21,6 +21,16 @@ const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), 
 const textoTabelas = () => JSON.stringify(vi.mocked(autoTable).mock.calls.map(([, options]) => options));
 beforeEach(() => { vi.mocked(autoTable).mockClear(); });
 describe('Documentos do 13º salário', () => {
+  it('FGTS incluído aparece como provento e compõe o líquido nos documentos', () => {
+    const p = entrada({ aliquotaFGTS: 8, incluirFGTSNoRecibo: true }), r = calcular13(p, t);
+    expect(r.liquido).toBe(3240);
+    recibo13Pdf(p, r);
+    expect(textoTabelas()).toContain('FGTS');
+    expect(textoTabelas()).toContain('3.240,00');
+    memoria13Pdf(p, r, t);
+    expect(textoTabelas()).not.toContain('não integra o líquido');
+    expect(textoTabelas()).toContain('240,00');
+  });
   it('omite todas as menções a tributos sem valores na memória', () => {
     const p = entrada(), r = calcular13(p, t);
     memoria13Pdf(p, r, t);

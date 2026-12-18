@@ -26,6 +26,19 @@ const t: TabelasLegais = {
 const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), calcularINSS: true, aliquotaFGTS: 8, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
 const salvar = (p: Entrada13, id = 'recibo'): Recibo13Salvo => ({ id, empresa_id: p.empresaId, funcionario_chave: chaveFuncionario(p), funcionario_nome: p.nome, ano: p.ano, tipo: p.tipo, entradas: p, resultado: calcular13(p,t), tabelas: t, created_at: '2026-12-01' });
 describe('13º salário — regras do pedido', () => {
+  it.each(['primeira', 'segunda', 'unica', 'complemento'] as const)('FGTS compõe recibo e líquido só com opção ativa — %s', tipo => {
+    const p = entrada({ tipo, adiantamento: 1000, pagoAnterior: 2000 });
+    const informativo = calcular13(p, t), incluido = calcular13({ ...p, incluirFGTSNoRecibo: true }, t);
+    expect(novaEntrada().incluirFGTSNoRecibo).toBe(false);
+    expect(incluido.itens.filter(i => i.descricao === 'FGTS')).toEqual([{ descricao: 'FGTS', referencia: '8%', valor: incluido.fgts, natureza: 'provento' }]);
+    expect(incluido.proventos).toBeCloseTo(informativo.proventos + informativo.fgts, 2);
+    expect(incluido.liquido).toBeCloseTo(informativo.liquido + informativo.fgts, 2);
+    expect(incluido.tributos).toEqual(informativo.tributos);
+    expect(calcular13({ ...p, incluirFGTSNoRecibo: false }, t)).toEqual(informativo);
+    const semCalculo = calcular13({ ...p, incluirFGTSNoRecibo: true, aliquotaFGTS: 0 }, t);
+    expect(semCalculo.itens.some(i => i.descricao === 'FGTS')).toBe(false);
+    expect(semCalculo.liquido).toBe(informativo.liquido);
+  });
   it('novos recibos não calculam FGTS; só calcula quando indicado e não altera o líquido', () => {
     expect(novaEntrada().aliquotaFGTS).toBe(0);
     const p = entrada({ calcularINSS: false, tipo: 'unica', aliquotaFGTS: novaEntrada().aliquotaFGTS });
