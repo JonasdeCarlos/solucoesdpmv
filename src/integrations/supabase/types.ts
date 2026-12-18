@@ -203,6 +203,7 @@ export type Database = {
           draft_answers: NonNullable<Json>
           employee_name: string
           id: string
+          pre_admissao_realizada: boolean
           responsible_name: string
           status: string
           submitted_at: string | null
@@ -221,6 +222,7 @@ export type Database = {
           draft_answers?: NonNullable<Json>
           employee_name?: string
           id?: string
+          pre_admissao_realizada?: boolean
           responsible_name?: string
           status?: string
           submitted_at?: string | null
@@ -238,6 +240,7 @@ export type Database = {
           draft_answers?: NonNullable<Json>
           employee_name?: string
           id?: string
+          pre_admissao_realizada?: boolean
           responsible_name?: string
           status?: string
           submitted_at?: string | null
