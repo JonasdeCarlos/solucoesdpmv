@@ -23,9 +23,18 @@ const t: TabelasLegais = {
   ],
   parametros: { deducao_dependente: 189.59, desconto_simplificado: 607.2, redutor_limite_isencao: 5000, redutor_valor_max: 312.89, redutor_limite_final: 7350, redutor_constante: 978.62, redutor_coeficiente: .133145 }
 };
-const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), calcularINSS: true, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
+const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), calcularINSS: true, aliquotaFGTS: 8, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
 const salvar = (p: Entrada13, id = 'recibo'): Recibo13Salvo => ({ id, empresa_id: p.empresaId, funcionario_chave: chaveFuncionario(p), funcionario_nome: p.nome, ano: p.ano, tipo: p.tipo, entradas: p, resultado: calcular13(p,t), tabelas: t, created_at: '2026-12-01' });
 describe('13º salário — regras do pedido', () => {
+  it('novos recibos não calculam FGTS; só calcula quando indicado e não altera o líquido', () => {
+    expect(novaEntrada().aliquotaFGTS).toBe(0);
+    const p = entrada({ calcularINSS: false, tipo: 'unica', aliquotaFGTS: novaEntrada().aliquotaFGTS });
+    const sem = calcular13(p, t), com = calcular13({ ...p, aliquotaFGTS: 8 }, t);
+    expect(sem.fgts).toBe(0);
+    expect(com.fgts).toBe(240);
+    expect(com.liquido).toBe(sem.liquido);
+    expect(calcular13({ ...p, aliquotaFGTS: 2 }, t).fgts).toBe(60);
+  });
   it('novos recibos não calculam INSS até a opção ser indicada', () => {
     expect(novaEntrada().calcularINSS).toBe(false);
     const r = calcular13(entrada({ calcularINSS: false, tipo: 'unica' }), t);
