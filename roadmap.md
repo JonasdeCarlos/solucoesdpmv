@@ -4,6 +4,7 @@
 - [ ] Validar salvamento e acesso entre contas reais — sessão indisponível no Supabase externo; nenhum ponto real foi criado ou alterado.
 
 # 13º Salário no Recibo Avulso
+- [x] Escolher base bruta total ou desta parcela para FGTS; 53 testes passaram, valores com adiantamento conferidos na tela e PDF com dados simulados, sem cortes ou sobreposições.
 - [x] Oferecer FGTS como provento opcional no recibo e no líquido, preservando o modo informativo e históricos anteriores; 51 testes passaram, tela e PDFs de emissão/reesmissão conferidos com dados simulados, sem cortes ou sobreposições.
 - [x] Oferecer recibo + memória em um PDF e omitir tributos sem valor; emissão e reemissão conferidas no navegador com dados simulados, três páginas inspecionadas sem cortes ou sobreposições.
 - [x] Destacar preenchimento na hora sem cadastro; emissão manual e download conferidos na tela com dados e salvamento simulados.

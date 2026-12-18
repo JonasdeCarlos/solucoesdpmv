@@ -17,10 +17,19 @@ const t: TabelasLegais = {
   irrf: [{ faixa: 1, limite_superior: 5000, aliquota: 0, parcela_deduzir: 0 }, { faixa: 2, limite_superior: null, aliquota: .2, parcela_deduzir: 1000 }],
   parametros: { deducao_dependente: 189.59, desconto_simplificado: 607.2, redutor_limite_isencao: 5000, redutor_valor_max: 312.89, redutor_limite_final: 7350, redutor_constante: 978.62, redutor_coeficiente: .133145 },
 };
-const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), nome: 'Ana Teste', empresaNome: 'Empresa Teste', admissao: '2020-01-01', pagamento: '2026-12-20', ano: 2026, tipo: 'unica', salario: 3000, aliquotaFGTS: 0, ...v });
+const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), baseFGTS: undefined, nome: 'Ana Teste', empresaNome: 'Empresa Teste', admissao: '2020-01-01', pagamento: '2026-12-20', ano: 2026, tipo: 'unica', salario: 3000, aliquotaFGTS: 0, ...v });
 const textoTabelas = () => JSON.stringify(vi.mocked(autoTable).mock.calls.map(([, options]) => options));
 beforeEach(() => { vi.mocked(autoTable).mockClear(); });
 describe('Documentos do 13º salário', () => {
+  it('memória identifica o bruto total sem descontar a primeira parcela', () => {
+    const p = entrada({ tipo: 'segunda', adiantamento: 1500, baseFGTS: 'total', aliquotaFGTS: 8, incluirFGTSNoRecibo: true });
+    const r = calcular13(p, t);
+    memoria13Pdf(p, r, t);
+    expect(r.liquido).toBe(1740);
+    expect(textoTabelas()).toContain('Bruto total do 13º');
+    expect(textoTabelas()).toContain('3.000,00');
+    expect(textoTabelas()).toContain('240,00');
+  });
   it('FGTS incluído aparece como provento e compõe o líquido nos documentos', () => {
     const p = entrada({ aliquotaFGTS: 8, incluirFGTSNoRecibo: true }), r = calcular13(p, t);
     expect(r.liquido).toBe(3240);

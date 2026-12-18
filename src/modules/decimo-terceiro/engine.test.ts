@@ -23,9 +23,23 @@ const t: TabelasLegais = {
   ],
   parametros: { deducao_dependente: 189.59, desconto_simplificado: 607.2, redutor_limite_isencao: 5000, redutor_valor_max: 312.89, redutor_limite_final: 7350, redutor_constante: 978.62, redutor_coeficiente: .133145 }
 };
-const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), calcularINSS: true, aliquotaFGTS: 8, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
+const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), baseFGTS: undefined, calcularINSS: true, aliquotaFGTS: 8, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
 const salvar = (p: Entrada13, id = 'recibo'): Recibo13Salvo => ({ id, empresa_id: p.empresaId, funcionario_chave: chaveFuncionario(p), funcionario_nome: p.nome, ano: p.ano, tipo: p.tipo, entradas: p, resultado: calcular13(p,t), tabelas: t, created_at: '2026-12-01' });
 describe('13º salário — regras do pedido', () => {
+  it('permite FGTS sobre o bruto total sem reduzir adiantamento, INSS ou IRRF', () => {
+    expect(novaEntrada().baseFGTS).toBe('total');
+    const p = entrada({ tipo: 'segunda', adiantamento: 1500, baseFGTS: 'total', incluirFGTSNoRecibo: true });
+    const total = calcular13(p, t), parcela = calcular13({ ...p, baseFGTS: 'parcela' }, t);
+    expect(total.fgts).toBe(240);
+    expect(total.liquido).toBe(1491.40);
+    expect(parcela.fgts).toBe(120);
+    expect(parcela.liquido).toBe(1371.40);
+    expect(total.inss).toBe(248.60);
+    expect(calcular13({ ...p, baseFGTS: undefined }, t)).toEqual(parcela);
+    expect(calcular13({ ...p, tipo: 'primeira' }, t).fgts).toBe(240);
+    expect(calcular13({ ...p, tipo: 'complemento', pagoAnterior: 2000 }, t).fgts).toBe(240);
+    expect(calcular13({ ...p, baseFGTS: 'parcela', tipo: 'complemento', pagoAnterior: 2000 }, t).fgts).toBe(80);
+  });
   it.each(['primeira', 'segunda', 'unica', 'complemento'] as const)('FGTS compõe recibo e líquido só com opção ativa — %s', tipo => {
     const p = entrada({ tipo, adiantamento: 1000, pagoAnterior: 2000 });
     const informativo = calcular13(p, t), incluido = calcular13({ ...p, incluirFGTSNoRecibo: true }, t);

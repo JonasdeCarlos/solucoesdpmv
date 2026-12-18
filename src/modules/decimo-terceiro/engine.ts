@@ -36,6 +36,9 @@ export function calcularMedias(p: Entrada13): MediaCalculada[] {
       media: arred(r.pronta ? r.mediaPronta : r.tipo === 'horas' ? quantidadeMedia * valorHora * (1 + r.percentual / 100) : quantidadeMedia), pronta: r.pronta };
   });
 }
+export function baseFGTS13(p: Entrada13, integral: number, principal: number): number {
+  return arred(Math.max(0, p.baseFGTS === 'total' ? integral : p.tipo === 'primeira' || p.tipo === 'complemento' ? principal : integral - (p.tipo === 'segunda' ? p.adiantamento : 0)));
+}
 export function calcular13(p: Entrada13, t: TabelasLegais): Resultado13 {
   const grade = gradeAvos(p), avos = grade.filter(a => a.conta).length;
   const medias = calcularMedias(p), totalMedias = total(medias.map(m => m.media));
@@ -54,7 +57,7 @@ export function calcular13(p: Entrada13, t: TabelasLegais): Resultado13 {
   if (p.tipo === 'segunda') itens.push({ descricao: 'Adiantamento da 1ª parcela', valor: arred(p.adiantamento), natureza: 'desconto' });
   itens.push({ descricao: 'INSS sobre 13º salário', valor: inss, natureza: 'desconto' }, { descricao: 'IRRF exclusivo sobre 13º salário', valor: irrf, natureza: 'desconto' });
   itens.push(...p.adicionais.map(a => ({ descricao: a.descricao, valor: arred(a.valor), natureza: a.natureza })));
-  const fgts = arred((primeira ? principal : comp ? Math.max(0, principal) : integral - (p.tipo === 'segunda' ? p.adiantamento : 0)) * p.aliquotaFGTS / 100);
+  const fgts = arred(baseFGTS13(p, integral, principal) * p.aliquotaFGTS / 100);
   if (p.incluirFGTSNoRecibo && fgts > 0) itens.push({ descricao: 'FGTS', referencia: `${p.aliquotaFGTS}%`, valor: fgts, natureza: 'provento' });
   const proventos = total(itens.filter(i => i.natureza === 'provento').map(i => i.valor)), descontos = total(itens.filter(i => i.natureza === 'desconto').map(i => i.valor));
   const erros: string[] = [];
