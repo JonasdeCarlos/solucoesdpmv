@@ -13,6 +13,7 @@ import PontoOcrImport from '@/components/ponto/PontoOcrImport';
 import PontoBancoHoras from '@/components/ponto/PontoBancoHoras';
 import PontoBlankSheet from '@/components/ponto/PontoBlankSheet';
 import PontoManualBulk from '@/components/ponto/PontoManualBulk';
+import PontoCalculosSalvos from '@/components/ponto/PontoCalculosSalvos';
 import {
   type PontoIdentificacao,
   type PontoConfig,
@@ -25,7 +26,7 @@ import { calcularDia, calcularResumo } from '@/utils/pontoCalculations';
 
 const STORAGE_KEY = 'ponto_apuracao';
 
-const PontoEditor: React.FC<{ storageKey: string; restricted: boolean }> = ({ storageKey, restricted }) => {
+export const PontoEditor: React.FC<{ storageKey: string; restricted: boolean; userId: string; isAdmin: boolean }> = ({ storageKey, restricted, userId, isAdmin }) => {
   const [identificacao, setIdentificacao] = useState<PontoIdentificacao>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -146,6 +147,19 @@ const PontoEditor: React.FC<{ storageKey: string; restricted: boolean }> = ({ st
 
   return (
     <div className="space-y-6">
+      <PontoCalculosSalvos
+        userId={userId}
+        isAdmin={isAdmin}
+        snapshot={{ identificacao, config, dias, diasCalculados, resumo }}
+        onOpen={handleLoadSnapshot}
+        onNew={() => {
+          const novaIdentificacao = createDefaultIdentificacao();
+          const novaConfig = createDefaultConfig();
+          setIdentificacao(novaIdentificacao);
+          setConfig(novaConfig);
+          setDias(gerarDiasMes(novaIdentificacao.mesAno, novaConfig));
+        }}
+      />
       <PontoHeader
         identificacao={identificacao}
         config={config}
@@ -214,13 +228,13 @@ const PontoEditor: React.FC<{ storageKey: string; restricted: boolean }> = ({ st
 
 const PontoPage: React.FC = () => {
   const { user } = useAuth();
-  const { roles } = useUserRole();
+  const { roles, isAdmin } = useUserRole();
   const restricted = isPontoOnly(roles);
   const storageKey = `${STORAGE_KEY}-${user?.id || 'none'}`;
   if (!restricted && !localStorage.getItem(storageKey)) {
     const legacy = localStorage.getItem(STORAGE_KEY);
     if (legacy) localStorage.setItem(storageKey, legacy);
   }
-  return <PontoEditor key={storageKey} storageKey={storageKey} restricted={restricted} />;
+  return <PontoEditor key={storageKey} storageKey={storageKey} restricted={restricted} userId={user?.id || ''} isAdmin={isAdmin} />;
 };
 export default PontoPage;

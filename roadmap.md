@@ -1,3 +1,8 @@
+# Apuração de Ponto
+- [x] Salvar cálculo completo no Supabase e permitir consulta de todos os cálculos por administradores, mantendo usuários isolados; políticas e permissões conferidas.
+- [x] Conferir salvamento, reabertura, atualização, cópia e pesquisa na tela com dados simulados; seis testes passaram.
+- [ ] Validar salvamento e acesso entre contas reais — sessão indisponível no Supabase externo; nenhum ponto real foi criado ou alterado.
+
 # 13º Salário no Recibo Avulso
 - [x] Destacar preenchimento na hora sem cadastro; emissão manual e download conferidos na tela com dados e salvamento simulados.
 - [x] Calcular INSS somente quando indicado, desmarcado nos novos recibos; preservar recibos anteriores. Opção conferida na tela e 42 testes passaram.
