@@ -1,4 +1,6 @@
 import { jsPDF } from 'jspdf';
+import { PDFDocument } from 'pdf-lib';
+import { saveAs } from 'file-saver';
 import { autoTable } from 'jspdf-autotable';
 import { gerarReciboPagamentoPdf, reciboPalette as c, type DadosRecibo } from '@/lib/recibo/gerarReciboPagamentoPdf';
 import { formatCurrency } from '@/utils/formatters';
@@ -26,7 +28,7 @@ export function memoria13Pdf(p: Entrada13, r: Resultado13, t: TabelasLegais) {
   doc.text('MEMÓRIA DE CÁLCULO — 13º SALÁRIO', 16, y); y += 7;
   doc.setFontSize(10); doc.setTextColor(...c.verde); doc.text(`${tipos[p.tipo]} — ${p.ano}`, 16, y); y += 9;
   table('Identificação', ['Campo', 'Dados'], [
-    ['Empresa', `${p.empresaNome} — ${p.empresaDoc}`], ['Funcionário', `${p.nome} — CPF ${p.cpf}`], ['Cargo / Admissão', `${p.cargo || '—'} / ${dataBR(p.admissao)}`], ['Remuneração', { fixo: 'Fixo', misto: 'Fixo + Variáveis', variavel: 'Só Variáveis' }[p.remuneracao]], ['Salário atual / Pagamento', `${formatCurrency(p.salario)} / ${dataBR(p.pagamento)}`], ['Parâmetros vigentes desde', dataBR(t.vigencia_inicio)]
+    ['Empresa', `${p.empresaNome} — ${p.empresaDoc}`], ['Funcionário', `${p.nome} — CPF ${p.cpf}`], ['Cargo / Admissão', `${p.cargo || '—'} / ${dataBR(p.admissao)}`], ['Remuneração', { fixo: 'Fixo', misto: 'Fixo + Variáveis', variavel: 'Só Variáveis' }[p.remuneracao]], ['Salário atual / Pagamento', `${formatCurrency(p.salario)} / ${dataBR(p.pagamento)}`], ...(r.inss > 0 || r.irrf > 0 ? [['Parâmetros vigentes desde', dataBR(t.vigencia_inicio)]] : [])
   ]);
   table(`Avos mês a mês — ${r.avos}/12`, ['Mês', 'Dias no contrato', 'Conta avo', 'Ajuste / Observação'], r.grade.map(a => [meses[a.mes], a.dias, a.noPeriodo ? a.conta ? 'Sim' : 'Não' : 'Fora do período', a.ajustado ? a.observacao : 'Automático']));
   for (const m of r.medias) {
@@ -39,11 +41,10 @@ export function memoria13Pdf(p: Entrada13, r: Resultado13, t: TabelasLegais) {
     ...(r.salarioFixo ? [['Salário fixo', formatCurrency(r.salarioFixo)]] : []), ...(r.totalMedias ? [['Soma das médias', formatCurrency(r.totalMedias)]] : []), ['Base mensal', formatCurrency(r.baseMensal)], [`13º integral = base mensal ÷ 12 × ${r.avos}`, formatCurrency(r.integral)], [p.tipo === 'primeira' ? '50% do integral proporcional' : p.tipo === 'complemento' ? `Diferença: integral − ${formatCurrency(p.pagoAnterior)} já pagos (bruto)` : 'Provento do recibo', formatCurrency(r.principal)]
   ]);
   if (p.tipo !== 'primeira') {
-    if (p.calcularINSS === false) table('INSS', ['Opção', 'Tratamento'], [['Cálculo não indicado', 'Sem desconto de INSS']]);
-    else table('INSS — cálculo exclusivo do 13º', ['Faixa', 'Intervalo', 'Base na faixa', 'Alíquota', 'Contribuição'], r.faixasInss.map(f => [f.faixa, `${formatCurrency(f.de)} a ${formatCurrency(f.ate)}`, formatCurrency(f.base), `${f.aliquota * 100}%`, formatCurrency(f.valor)]));
+    if (r.inss > 0) table('INSS — cálculo exclusivo do 13º', ['Faixa', 'Intervalo', 'Base na faixa', 'Alíquota', 'Contribuição'], r.faixasInss.map(f => [f.faixa, `${formatCurrency(f.de)} a ${formatCurrency(f.ate)}`, formatCurrency(f.base), `${f.aliquota * 100}%`, formatCurrency(f.valor)]));
     const ir = r.tributos;
-    table('IRRF — tributação exclusiva', ['Composição', 'Valor'], [
-      ['Rendimento bruto (13º integral)', formatCurrency(r.integral)], ['INSS dedutível', formatCurrency(ir.inss)], ...(p.dependentes ? [[`${p.dependentes} dependente(s) × ${formatCurrency(t.parametros.deducao_dependente)}`, formatCurrency(p.dependentes * t.parametros.deducao_dependente)]] : []), ...(ir.pensao ? [['Descontos dedutíveis da base do IR', formatCurrency(ir.pensao)]] : []), ['Regime', ir.regimeIrrf === 'legal' ? 'Deduções legais' : 'Simplificado'], ['Base tributável', formatCurrency(Math.max(0, ir.regimeIrrf === 'legal' ? ir.baseIrrfLegal : ir.baseIrrfSimplificada))], ['Imposto pela tabela', formatCurrency(ir.impostoBruto)], ['Redutor aplicado', formatCurrency(ir.reducaoLei15270)], ['IRRF final sobre o total do 13º', formatCurrency(ir.irrf)], ...(p.tipo === 'complemento' ? [['INSS já retido / diferença a reter', `${formatCurrency(p.inssAnterior)} / ${formatCurrency(r.inss)}`], ['IRRF já retido / diferença a reter', `${formatCurrency(p.irrfAnterior)} / ${formatCurrency(r.irrf)}`]] : [])
+    if (r.irrf > 0) table('IRRF — tributação exclusiva', ['Composição', 'Valor'], [
+      ['Rendimento bruto (13º integral)', formatCurrency(r.integral)], ...(ir.inss > 0 ? [['INSS dedutível', formatCurrency(ir.inss)]] : []), ...(p.dependentes ? [[`${p.dependentes} dependente(s) × ${formatCurrency(t.parametros.deducao_dependente)}`, formatCurrency(p.dependentes * t.parametros.deducao_dependente)]] : []), ...(ir.pensao ? [['Descontos dedutíveis da base do IR', formatCurrency(ir.pensao)]] : []), ['Regime', ir.regimeIrrf === 'legal' ? 'Deduções legais' : 'Simplificado'], ['Base tributável', formatCurrency(Math.max(0, ir.regimeIrrf === 'legal' ? ir.baseIrrfLegal : ir.baseIrrfSimplificada))], ['Imposto pela tabela', formatCurrency(ir.impostoBruto)], ...(ir.reducaoLei15270 > 0 ? [['Redutor aplicado', formatCurrency(ir.reducaoLei15270)]] : []), ['IRRF final sobre o total do 13º', formatCurrency(ir.irrf)], ...(p.tipo === 'complemento' ? [...(r.inss > 0 ? [['INSS já retido / diferença a reter', `${formatCurrency(p.inssAnterior)} / ${formatCurrency(r.inss)}`]] : []), ['IRRF já retido / diferença a reter', `${formatCurrency(p.irrfAnterior)} / ${formatCurrency(r.irrf)}`]] : [])
     ]);
   }
   table('Resumo do pagamento', ['Descrição', 'Provento', 'Desconto'], [...r.itens.map(i => [i.descricao, i.natureza === 'provento' ? formatCurrency(i.valor) : '', i.natureza === 'desconto' ? formatCurrency(i.valor) : '']), ['TOTAL LÍQUIDO', formatCurrency(r.liquido), '']]);
@@ -60,3 +61,17 @@ export function memoria13Pdf(p: Entrada13, r: Resultado13, t: TabelasLegais) {
   return doc;
 }
 export function baixarMemoria13(p: Entrada13, r: Resultado13, t: TabelasLegais) { memoria13Pdf(p,r,t).save(`Memoria_13_${nomeArquivo(p)}.pdf`); }
+/** Preserve both vector documents and the saved calculation, receipt first. */
+export async function reciboMemoria13Pdf(p: Entrada13, r: Resultado13, t: TabelasLegais): Promise<Blob> {
+  const conjunto = await PDFDocument.create();
+  for (const doc of [recibo13Pdf(p, r), memoria13Pdf(p, r, t)]) {
+    const origem = await PDFDocument.load(doc.output('arraybuffer'));
+    const paginas = await conjunto.copyPages(origem, origem.getPageIndices());
+    paginas.forEach(pagina => conjunto.addPage(pagina));
+  }
+  const bytes = await conjunto.save();
+  return new Blob([new Uint8Array(bytes).buffer], { type: 'application/pdf' });
+}
+export async function baixarReciboMemoria13(p: Entrada13, r: Resultado13, t: TabelasLegais) {
+  saveAs(await reciboMemoria13Pdf(p, r, t), `Recibo_Memoria_13_${nomeArquivo(p)}.pdf`);
+}

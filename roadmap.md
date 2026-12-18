@@ -4,6 +4,7 @@
 - [ ] Validar salvamento e acesso entre contas reais — sessão indisponível no Supabase externo; nenhum ponto real foi criado ou alterado.
 
 # 13º Salário no Recibo Avulso
+- [x] Oferecer recibo + memória em um PDF e omitir tributos sem valor; emissão e reemissão conferidas no navegador com dados simulados, três páginas inspecionadas sem cortes ou sobreposições.
 - [x] Destacar preenchimento na hora sem cadastro; emissão manual e download conferidos na tela com dados e salvamento simulados.
 - [x] Calcular INSS somente quando indicado, desmarcado nos novos recibos; preservar recibos anteriores. Opção conferida na tela e 42 testes passaram.
 - [x] Criar cálculo de avos, médias, parcelas e complemento com impostos parametrizados; 38 testes passaram incluindo compatibilidade dos módulos existentes.
