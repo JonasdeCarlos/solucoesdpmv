@@ -176,6 +176,7 @@ const EscritorioDashboardPage = () => {
                   </Badge>
                 )}
                 <Badge variant="secondary">{STATUS_LABELS[r.status]}</Badge>
+                {r.pre_admissao_realizada && <Badge variant="outline">Pré-admissão realizada</Badge>}
               </div>
               <p className="text-xs text-muted-foreground truncate">
                 {r.template_name_snapshot}

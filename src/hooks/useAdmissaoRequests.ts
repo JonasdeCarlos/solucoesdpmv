@@ -39,6 +39,7 @@ export interface AdmissionRequest {
   token: string;
   status: AdmissionStatus;
   responsible_name: string;
+  pre_admissao_realizada: boolean;
   draft_answers: Record<string, any>;
   answers: Record<string, any>;
   submitted_at: string | null;
@@ -59,6 +60,7 @@ function normalize(row: any): AdmissionRequest {
     token: row.token,
     status: (row.status || 'rascunho') as AdmissionStatus,
     responsible_name: row.responsible_name || '',
+    pre_admissao_realizada: row.pre_admissao_realizada === true,
     draft_answers: row.draft_answers || {},
     answers: row.answers || {},
     submitted_at: row.submitted_at,
@@ -104,6 +106,7 @@ export function useAdmissaoRequests() {
     company_name: string;
     company_cnpj: string;
     employee_name: string;
+    pre_admissao_realizada?: boolean;
   }) => {
     const { data, error } = await supabase
       .from('admission_requests' as any)
@@ -114,6 +117,7 @@ export function useAdmissaoRequests() {
         company_name: input.company_name,
         company_cnpj: input.company_cnpj,
         employee_name: input.employee_name,
+        pre_admissao_realizada: input.pre_admissao_realizada === true,
         token: genToken(),
         status: 'rascunho',
       } as any)
@@ -151,6 +155,13 @@ export function useAdmissaoRequests() {
   };
 
   return { requests, loading, fetchAll, create, updateStatus, updateResponsible, remove };
+}
+
+export async function updatePreAdmissao(id: string, realizada: boolean) {
+  return supabase.from('admission_requests' as any)
+    .update({ pre_admissao_realizada: realizada } as any)
+    .eq('id', id).select('id, pre_admissao_realizada')
+    .returns<{ id: string; pre_admissao_realizada: boolean }[]>().single();
 }
 
 export async function getRequestByToken(token: string): Promise<AdmissionRequest | null> {

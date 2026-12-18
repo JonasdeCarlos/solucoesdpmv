@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -24,6 +25,7 @@ const AdmissaoNovaPage = () => {
   const [companyName, setCompanyName] = useState('');
   const [companyCnpj, setCompanyCnpj] = useState('');
   const [employeeName, setEmployeeName] = useState('');
+  const [preAdmissao, setPreAdmissao] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const published = templates.filter((t) => t.is_published);
@@ -50,6 +52,7 @@ const AdmissaoNovaPage = () => {
       company_name: companyName.trim(),
       company_cnpj: companyCnpj.trim(),
       employee_name: employeeName.trim(),
+      pre_admissao_realizada: preAdmissao,
     });
     setBusy(false);
     if (error || !data) return toast.error('Erro ao criar');
@@ -104,6 +107,11 @@ const AdmissaoNovaPage = () => {
         <div>
           <Label>Nome do colaborador (opcional)</Label>
           <Input value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} placeholder="Será preenchido pelo cliente se vazio" />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Checkbox id="pre-admissao" checked={preAdmissao} disabled={busy} onCheckedChange={(v) => setPreAdmissao(v === true)} />
+          <Label htmlFor="pre-admissao">Pré-admissão realizada</Label>
         </div>
 
         <Button onClick={submit} disabled={busy} className="w-full">

@@ -9,7 +9,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  AdmissionRequest, getRequestById, STATUS_LABELS, useAdmissaoRequests, AdmissionStatus,
+  AdmissionRequest, getRequestById, STATUS_LABELS, useAdmissaoRequests, AdmissionStatus, updatePreAdmissao,
 } from '@/hooks/useAdmissaoRequests';
 import { useNavigate } from 'react-router-dom';
 import { listFilesForRequest } from '@/hooks/useAdmissaoFiles';
@@ -24,6 +24,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const STATUSES: AdmissionStatus[] = ['rascunho','enviado','em_analise','pendente','aguardando_documentos','aguardando_informacoes','aguardando_sst','aprovado','concluido','cancelado'];
 
@@ -39,6 +40,7 @@ const AdmissaoDetalhePage = () => {
   const [completed, setCompleted] = useState<'sim' | 'nao' | ''>('');
   const [responsible, setResponsible] = useState('');
   const [respEdit, setRespEdit] = useState('');
+  const [savingPreAdmissao, setSavingPreAdmissao] = useState(false);
 
   const reload = async () => {
     const r = await getRequestById(id);
@@ -234,6 +236,25 @@ const AdmissaoDetalhePage = () => {
           </Button>
         </div>
       </Card>
+
+      <div className="flex items-center gap-2">
+        <Checkbox id="pre-admissao" checked={req.pre_admissao_realizada} disabled={savingPreAdmissao}
+          onCheckedChange={async (value) => {
+            setSavingPreAdmissao(true);
+            try {
+              const { data, error } = await updatePreAdmissao(req.id, value === true);
+              if (error || !data) throw error || new Error('Registro não atualizado');
+              setReq((current) => current ? { ...current, pre_admissao_realizada: data.pre_admissao_realizada === true } : current);
+              toast.success('Pré-admissão atualizada');
+            } catch {
+              toast.error('Não foi possível salvar a pré-admissão. Tente novamente.');
+            } finally {
+              setSavingPreAdmissao(false);
+            }
+          }} />
+        <Label htmlFor="pre-admissao">Pré-admissão realizada</Label>
+        {savingPreAdmissao && <span className="text-sm text-muted-foreground">Salvando...</span>}
+      </div>
 
       <Card className="p-4">
         <h3 className="font-semibold mb-3">Respostas</h3>

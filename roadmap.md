@@ -1,3 +1,8 @@
+# Formulários de admissão
+- [x] Acrescentar marcação persistente de pré-admissão no cadastro e na ficha, com identificação na lista, sem apagar formulários ou respostas.
+- [x] Conferir marcar, desmarcar, recarregar e falha ao salvar com dados simulados; quatro testes passaram e a identificação na lista foi conferida.
+- [ ] Validar gravação com conta real — sessão indisponível no Supabase externo; nenhum formulário real foi criado, alterado ou apagado.
+
 # Apuração de Ponto
 - [x] Salvar cálculo completo no Supabase e permitir consulta de todos os cálculos por administradores, mantendo usuários isolados; políticas e permissões conferidas.
 - [x] Conferir salvamento, reabertura, atualização, cópia e pesquisa na tela com dados simulados; seis testes passaram.
