@@ -5214,6 +5214,43 @@ export type Database = {
         }
         Relationships: []
       }
+      ponto_calculos: {
+        Row: {
+          autor_email: string
+          competencia: string
+          created_at: string
+          created_by: string
+          empregado_nome: string
+          empresa_nome: string
+          id: string
+          snapshot: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_email?: string
+          competencia: string
+          created_at?: string
+          created_by?: string
+          empregado_nome: string
+          empresa_nome: string
+          id?: string
+          snapshot: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          autor_email?: string
+          competencia?: string
+          created_at?: string
+          created_by?: string
+          empregado_nome?: string
+          empresa_nome?: string
+          id?: string
+          snapshot?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ponto_ocr_audit: {
         Row: {
           alteracoes_manuais: Json | null
