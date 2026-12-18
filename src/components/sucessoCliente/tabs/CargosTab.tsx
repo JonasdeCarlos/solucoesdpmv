@@ -14,6 +14,7 @@ import { useCargos, useEstruturaSalarial } from '@/hooks/useCargos';
 import { useCCTs } from '@/hooks/useSucessoCliente';
 import { generateCargosPdf } from '@/utils/sucessoCliente/cargosPdf';
 import { generateCargoDetalhePdf } from '@/utils/sucessoCliente/cargoDetalhePdf';
+import { copiarCargoWord } from '@/utils/sucessoCliente/cargoWord';
 import { DebouncedInput } from '@/components/sucessoCliente/DebouncedField';
 import { extractPisosCCT, matchPisoCargo } from '@/utils/sucessoCliente/pisosCCT';
 import CargosChat from '@/components/sucessoCliente/tabs/CargosChat';
@@ -1707,6 +1708,17 @@ export default function CargosTab({ client_id, cliente }: { client_id: string; c
               <div>
                 <Label className="text-xs">Texto da descrição</Label>
                 <Textarea rows={5} value={draft.descricao_sumaria} onChange={e=>setDraft({...draft,descricao_sumaria:e.target.value})}/>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button type="button" size="sm" variant="outline" disabled={!draft.descricao_sumaria?.trim() && !(draft.atividades || []).length}
+                  onClick={async () => {
+                    const ok = await copiarCargoWord(draft, cliente?.nome);
+                    if (ok) toast.success('Descrição formatada copiada. Cole no Word mantendo a formatação original.');
+                    else toast.error('Não foi possível copiar com formatação. Permita o acesso à área de transferência e tente novamente.');
+                  }}>
+                  <Copy className="w-3 h-3 mr-1"/>Copiar formatado para Word
+                </Button>
+                <p className="text-xs text-muted-foreground">Inclui identificação, descrição, atividades e requisitos. No Word, use “Manter formatação original”.</p>
               </div>
             </div>
             <div className="md:col-span-2">
