@@ -82,3 +82,12 @@ export function createDefaultDias(slots: SlotCount): JornadaDiaConfig[] {
     marcacoes: Array(slots).fill(''),
   }));
 }
+
+// Migração apenas da configuração antiga; os horários e demais parâmetros são preservados.
+export function restaurarParamsJornada(params?: Partial<JornadaParams>, versao?: number): JornadaParams {
+  return {
+    ...createDefaultParams(),
+    ...params,
+    noturnoHabilitado: versao === 2 ? (params?.noturnoHabilitado ?? true) : true,
+  };
+}

@@ -1,4 +1,6 @@
 # Verificação de Jornada
+- [x] Atualizar a configuração antiga que oculta a jornada ficta sem apagar horários; reproduzido antes e conferido após a correção com rede simulada.
+- [x] Corrigir replicação de pares completos e atualização dos dias replicados, preservar dias personalizados/inativos e oferecer botão explícito. Quinze testes passaram; digitação, botão e recarregamento conferidos na tela.
 - [x] Considerar a jornada ficta na carga, saldo e enquadramento, demonstrando tempo de relógio e reduzido na tela, impressão e parecer.
 - [x] Nove testes passaram; tela, impressão e PDF conferidos com dados fictícios e rede simulada (28:00 de relógio, 31:24 fictas). Duas páginas do PDF inspecionadas sem cortes ou sobreposições.
 - [ ] Conferir com conta real — o Supabase externo não disponibilizou sessão autorizada; nenhum dado real foi alterado.

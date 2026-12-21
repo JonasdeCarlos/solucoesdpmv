@@ -15,11 +15,12 @@ import {
   type JornadaParams,
   type JornadaDiaConfig,
   type SlotCount,
-  createDefaultParams,
   createDefaultDias,
+  restaurarParamsJornada,
 } from '@/types/jornada';
 import { analisarJornada, minutesToHHMM } from '@/utils/jornadaCalculations';
 import { gerarParecerPdf } from '@/utils/jornadaPdfGenerator';
+import { atualizarMarcacaoJornada, replicarLinhaJornada } from '@/utils/jornadaReplicacao';
 
 const STORAGE_KEY = 'jornada_verificacao';
 
@@ -32,14 +33,17 @@ function loadState() {
 }
 
 const JornadaPage: React.FC = () => {
-  const [params, setParams] = useState<JornadaParams>(() => loadState()?.params ?? createDefaultParams());
+  const [params, setParams] = useState<JornadaParams>(() => {
+    const salvo = loadState();
+    return restaurarParamsJornada(salvo?.params, salvo?.versao);
+  });
   const [dias, setDias] = useState<JornadaDiaConfig[]>(() => loadState()?.dias ?? createDefaultDias(4));
   const [previewOpen, setPreviewOpen] = useState(false);
   const [observacoes, setObservacoes] = useState(() => loadState()?.observacoes ?? '');
 
   // Save to localStorage
   React.useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ params, dias, observacoes }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ versao: 2, params, dias, observacoes }));
   }, [params, dias, observacoes]);
 
   const updateParam = useCallback(<K extends keyof JornadaParams>(key: K, value: JornadaParams[K]) => {
@@ -61,29 +65,7 @@ const JornadaPage: React.FC = () => {
   }, []);
 
   const handleMarcacao = useCallback((diaIdx: number, slotIdx: number, value: string) => {
-    setDias(prev => {
-      const updated = prev.map((d, i) => {
-        if (i !== diaIdx) return d;
-        const newM = [...d.marcacoes];
-        newM[slotIdx] = value;
-        return { ...d, marcacoes: newM };
-      });
-
-      // Quando TODOS os slots da linha editada estiverem completos (HH:MM),
-      // replica para todas as linhas ABAIXO que estejam vazias e ativas
-      const editedDay = updated[diaIdx];
-      const allFilled = editedDay.marcacoes.every(m => /^\d{2}:\d{2}$/.test(m));
-      if (allFilled) {
-        return updated.map((d, i) => {
-          if (i <= diaIdx || !d.ativo) return d;
-          const isEmpty = d.marcacoes.every(m => !m);
-          if (!isEmpty) return d;
-          return { ...d, marcacoes: [...editedDay.marcacoes] };
-        });
-      }
-
-      return updated;
-    });
+    setDias(prev => atualizarMarcacaoJornada(prev, diaIdx, slotIdx, value));
   }, []);
 
   const analise = useMemo(() => analisarJornada(dias, params), [dias, params]);
@@ -344,11 +326,14 @@ const JornadaPage: React.FC = () => {
                       </td>
                       {d.marcacoes.map((m, si) => (
                         <td key={si} className="p-1">
+                          <label>
+                            <span className="sr-only">{d.dia} — {slotLabels[si]} ({si + 1})</span>
                           <TimeInput
                             value={m}
                             onChange={v => handleMarcacao(di, si, v)}
                             disabled={!d.ativo}
                           />
+                          </label>
                         </td>
                       ))}
                       <td className="p-2 text-center font-mono text-xs">{d.ativo ? minutesToHHMM(calc.totalTrabalhadoMin) : '–'}</td>
@@ -375,6 +360,12 @@ const JornadaPage: React.FC = () => {
                 </tr>
               </tfoot>
             </table>
+          </div>
+          <div className="mt-3 flex items-center gap-3 flex-wrap">
+            <Button variant="outline" onClick={() => setDias(prev => replicarLinhaJornada(prev, 0, true))}>
+              Replicar primeira linha para os dias ativos
+            </Button>
+            <p className="text-xs text-muted-foreground">Automaticamente, os pares completos são copiados para dias vazios ou iguais à linha anterior. O botão substitui os horários dos demais dias ativos.</p>
           </div>
           {params.noturnoHabilitado && (
             <p className="mt-3 text-sm text-muted-foreground">
