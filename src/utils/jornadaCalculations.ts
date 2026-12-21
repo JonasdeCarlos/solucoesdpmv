@@ -53,6 +53,7 @@ function calcularDia(dia: JornadaDiaConfig, params: JornadaParams): JornadaDiaRe
     ativo: dia.ativo,
     marcacoes: dia.marcacoes,
     totalTrabalhadoMin: 0,
+    totalFictaMin: 0,
     totalIntervaloMin: 0,
     noturnoRealMin: 0,
     noturnoConvertidoMin: 0,
@@ -104,10 +105,12 @@ function calcularDia(dia: JornadaDiaConfig, params: JornadaParams): JornadaDiaRe
   result.totalTrabalhadoMin = totalWork; // work periods already exclude intervals
   result.totalIntervaloMin = totalInterval;
   result.noturnoRealMin = noturnoReal;
-  result.noturnoConvertidoMin = Math.round(noturnoReal * 1.142857);
+  // Hora noturna de 52min30s: substitui o trecho real, sem somá-lo duas vezes.
+  result.noturnoConvertidoMin = Math.round(noturnoReal * (60 / 52.5));
+  result.totalFictaMin = totalWork - noturnoReal + result.noturnoConvertidoMin;
 
-  // Check intrajornada — use gross span (work + intervals) to determine threshold
-  const totalBruto = totalWork + totalInterval;
+  // Mantém a base bruta existente, com o tempo trabalhado convertido para jornada ficta.
+  const totalBruto = result.totalFictaMin + totalInterval;
   if (totalBruto > 360) {
     // > 6h: need minimum interval
     const minIntervalo = hhmmToMin(params.intervaloMinimoAcima6h);
@@ -127,7 +130,8 @@ function calcularDia(dia: JornadaDiaConfig, params: JornadaParams): JornadaDiaRe
 
 export function analisarJornada(dias: JornadaDiaConfig[], params: JornadaParams): JornadaAnalise {
   const resultados = dias.map(d => calcularDia(d, params));
-  const totalSemanalMin = resultados.reduce((s, d) => s + d.totalTrabalhadoMin, 0);
+  const totalSemanalRelogioMin = resultados.reduce((s, d) => s + d.totalTrabalhadoMin, 0);
+  const totalSemanalMin = resultados.reduce((s, d) => s + d.totalFictaMin, 0);
   const cargaContratadaMin = hhmmToMin(params.cargaSemanalContratada);
   const saldoMin = totalSemanalMin - cargaContratadaMin;
 
@@ -138,7 +142,7 @@ export function analisarJornada(dias: JornadaDiaConfig[], params: JornadaParams)
 
   // Weekly > 44h
   if (totalSemanalMin > cargaContratadaMin) {
-    apontamentos.push(`Jornada semanal acima de ${params.cargaSemanalContratada} (apurado: ${minutesToHHMM(totalSemanalMin)}).`);
+    apontamentos.push(`Jornada semanal acima de ${params.cargaSemanalContratada} (apurado${params.noturnoHabilitado ? ' com hora noturna reduzida' : ''}: ${minutesToHHMM(totalSemanalMin)}; relógio: ${minutesToHHMM(totalSemanalRelogioMin)}).`);
   }
 
   // Interjornada check (between consecutive active days)
@@ -180,6 +184,7 @@ export function analisarJornada(dias: JornadaDiaConfig[], params: JornadaParams)
   return {
     dias: resultados,
     totalSemanalMin,
+    totalSemanalRelogioMin,
     cargaContratadaMin,
     saldoMin,
     statusGeral,

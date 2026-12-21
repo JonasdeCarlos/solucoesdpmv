@@ -82,9 +82,9 @@ export function gerarParecerPdf(opts: PdfOptions): jsPDF {
   const slotLabels2 = ['Entrada', 'Saída'];
   const labels = params.slots === 6 ? slotLabels6 : params.slots === 2 ? slotLabels2 : slotLabels4;
 
-  const headers = ['Dia', ...labels, 'Trab.', 'Interv.'];
+  const headers = ['Dia', ...labels, 'Relógio', 'Interv.'];
   if (params.noturnoHabilitado) {
-    headers.push('Not.R', 'Not.C');
+    headers.push('Jornada ficta', 'Not. relógio', 'Not. reduzido');
   }
 
   const rows = analise.dias.map((d, i) => {
@@ -96,6 +96,7 @@ export function gerarParecerPdf(opts: PdfOptions): jsPDF {
       d.ativo ? minutesToHHMM(d.totalIntervaloMin) : '–',
     ];
     if (params.noturnoHabilitado) {
+      row.push(d.ativo ? minutesToHHMM(d.totalFictaMin) : '–');
       row.push(d.noturnoRealMin > 0 ? minutesToHHMM(d.noturnoRealMin) : '–');
       row.push(d.noturnoConvertidoMin > 0 ? minutesToHHMM(d.noturnoConvertidoMin) : '–');
     }
@@ -123,13 +124,14 @@ export function gerarParecerPdf(opts: PdfOptions): jsPDF {
 
   const saldoLabel = analise.saldoMin > 0 ? 'Acima' : analise.saldoMin < 0 ? 'Abaixo' : 'Igual';
   const summaryRows = [
-    ['Total Semanal Apurado', minutesToHHMM(analise.totalSemanalMin)],
+    [params.noturnoHabilitado ? 'Jornada ficta — enquadramento' : 'Total Semanal Apurado', minutesToHHMM(analise.totalSemanalMin)],
     ['Carga Semanal Contratada', minutesToHHMM(analise.cargaContratadaMin)],
     ['Diferença (Saldo)', minutesToHHMM(analise.saldoMin)],
     ['Indicação', saldoLabel],
   ];
 
   if (params.noturnoHabilitado) {
+    summaryRows.unshift(['Total semanal de relógio', minutesToHHMM(analise.totalSemanalRelogioMin)]);
     const totalNotR = analise.dias.reduce((s, d) => s + d.noturnoRealMin, 0);
     const totalNotC = analise.dias.reduce((s, d) => s + d.noturnoConvertidoMin, 0);
     summaryRows.push(['Total Noturno Real', minutesToHHMM(totalNotR)]);
@@ -147,6 +149,15 @@ export function gerarParecerPdf(opts: PdfOptions): jsPDF {
   });
 
   y = (doc as any).lastAutoTable.finalY + 8;
+
+  if (params.noturnoHabilitado) {
+    const lines = doc.splitTextToSize('Jornada ficta = relógio - noturno real + noturno reduzido (hora de 52min30s). A jornada ficta compõe a carga semanal, o saldo e o enquadramento. Descansos são medidos no relógio.', contentW);
+    checkPage(lines.length * 4 + 6);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.text(lines, mx, y);
+    y += lines.length * 4 + 6;
+  }
 
   // PARAMETERS USED
   checkPage(50);

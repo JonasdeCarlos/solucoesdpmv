@@ -124,15 +124,15 @@ const JornadaPage: React.FC = () => {
       params.slots === 2 ? ['Entrada', 'Saída'] :
       ['Entrada', 'Saída Int.', 'Ent. Int.', 'Saída'];
 
-    const notHeaders = params.noturnoHabilitado ? '<th>Not.R</th><th>Not.C</th>' : '';
+    const notHeaders = params.noturnoHabilitado ? '<th>Jornada ficta</th><th>Not. relógio</th><th>Not. reduzido</th>' : '';
     const notFooter = params.noturnoHabilitado
-      ? `<td>${minutesToHHMM(analise.dias.reduce((s, d) => s + d.noturnoRealMin, 0))}</td><td>${minutesToHHMM(analise.dias.reduce((s, d) => s + d.noturnoConvertidoMin, 0))}</td>`
+      ? `<td>${minutesToHHMM(analise.totalSemanalMin)}</td><td>${minutesToHHMM(analise.dias.reduce((s, d) => s + d.noturnoRealMin, 0))}</td><td>${minutesToHHMM(analise.dias.reduce((s, d) => s + d.noturnoConvertidoMin, 0))}</td>`
       : '';
 
     const rows = analise.dias.map((d, i) => {
       const marks = dias[i].marcacoes.map(m => `<td>${m || '–'}</td>`).join('');
       const notCols = params.noturnoHabilitado
-        ? `<td>${d.noturnoRealMin > 0 ? minutesToHHMM(d.noturnoRealMin) : '–'}</td><td>${d.noturnoConvertidoMin > 0 ? minutesToHHMM(d.noturnoConvertidoMin) : '–'}</td>`
+        ? `<td>${d.ativo ? minutesToHHMM(d.totalFictaMin) : '–'}</td><td>${d.noturnoRealMin > 0 ? minutesToHHMM(d.noturnoRealMin) : '–'}</td><td>${d.noturnoConvertidoMin > 0 ? minutesToHHMM(d.noturnoConvertidoMin) : '–'}</td>`
         : '';
       const rowClass = d.alertas.length > 0 ? 'style="background:#fff3f3"' : '';
       return `<tr ${rowClass}><td><strong>${d.dia}</strong></td>${marks}<td>${d.ativo ? minutesToHHMM(d.totalTrabalhadoMin) : '–'}</td><td>${d.ativo ? minutesToHHMM(d.totalIntervaloMin) : '–'}</td>${notCols}</tr>`;
@@ -186,18 +186,19 @@ const JornadaPage: React.FC = () => {
       </div>
 
       <table>
-        <thead><tr><th>Dia</th>${slotHeaders.map(h => `<th>${h}</th>`).join('')}<th>Trab.</th><th>Interv.</th>${notHeaders}</tr></thead>
+        <thead><tr><th>Dia</th>${slotHeaders.map(h => `<th>${h}</th>`).join('')}<th>Relógio</th><th>Interv.</th>${notHeaders}</tr></thead>
         <tbody>${rows}</tbody>
-        <tfoot><tr><td colspan="${1 + params.slots}"><strong>Total Semanal</strong></td><td>${minutesToHHMM(analise.totalSemanalMin)}</td><td>${minutesToHHMM(analise.dias.reduce((s, d) => s + d.totalIntervaloMin, 0))}</td>${notFooter}</tr></tfoot>
+        <tfoot><tr><td colspan="${1 + params.slots}"><strong>Total Semanal</strong></td><td>${minutesToHHMM(analise.totalSemanalRelogioMin)}</td><td>${minutesToHHMM(analise.dias.reduce((s, d) => s + d.totalIntervaloMin, 0))}</td>${notFooter}</tr></tfoot>
       </table>
 
       <div class="summary">
-        <div class="summary-box"><div class="lbl">Total Apurado</div><div class="val">${minutesToHHMM(analise.totalSemanalMin)}</div></div>
+        <div class="summary-box"><div class="lbl">${params.noturnoHabilitado ? 'Jornada ficta' : 'Total apurado'}</div><div class="val">${minutesToHHMM(analise.totalSemanalMin)}</div></div>
         <div class="summary-box"><div class="lbl">Carga Contratada</div><div class="val">${minutesToHHMM(analise.cargaContratadaMin)}</div></div>
         <div class="summary-box"><div class="lbl">Saldo</div><div class="val" style="color:${saldoColor}">${minutesToHHMM(analise.saldoMin)}</div></div>
         <div class="summary-box"><div class="lbl">Indicação</div><div class="val">${saldoLabel}</div></div>
       </div>
 
+      ${params.noturnoHabilitado ? `<p class="info">Relógio: ${minutesToHHMM(analise.totalSemanalRelogioMin)}. Jornada ficta: ${minutesToHHMM(analise.totalSemanalMin)}. Hora noturna de 52min30s (${params.noturnoInicio} às ${params.noturnoFim}). Jornada ficta = relógio − noturno real + noturno reduzido; utilizada na carga, saldo e enquadramento. Descansos medidos no relógio.</p>` : ''}
       ${apontamentosHtml}
 
       <div style="margin-top:10px;border:1px solid #628E3F;border-radius:4px;padding:8px">
@@ -291,8 +292,8 @@ const JornadaPage: React.FC = () => {
 
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <Switch checked={params.noturnoHabilitado} onCheckedChange={v => updateParam('noturnoHabilitado', v)} />
-              <Label>Jornada Noturna</Label>
+              <Switch id="jornada-noturna" checked={params.noturnoHabilitado} onCheckedChange={v => updateParam('noturnoHabilitado', v)} />
+              <Label htmlFor="jornada-noturna">Considerar hora noturna reduzida</Label>
             </div>
             {params.noturnoHabilitado && (
               <>
@@ -323,11 +324,12 @@ const JornadaPage: React.FC = () => {
                   <th className="text-left p-2 w-16">Dia</th>
                   <th className="p-2 w-12">Ativo</th>
                   {slotLabels.map((l, i) => <th key={i} className="p-2 text-center">{l}</th>)}
-                  <th className="p-2 text-center">Trab.</th>
+                  <th className="p-2 text-center">Relógio</th>
                   <th className="p-2 text-center">Interv.</th>
                   {params.noturnoHabilitado && <>
-                    <th className="p-2 text-center">Not.R</th>
-                    <th className="p-2 text-center">Not.C</th>
+                    <th className="p-2 text-center">Jornada ficta</th>
+                    <th className="p-2 text-center">Not. relógio</th>
+                    <th className="p-2 text-center">Not. reduzido</th>
                   </>}
                 </tr>
               </thead>
@@ -352,6 +354,7 @@ const JornadaPage: React.FC = () => {
                       <td className="p-2 text-center font-mono text-xs">{d.ativo ? minutesToHHMM(calc.totalTrabalhadoMin) : '–'}</td>
                       <td className="p-2 text-center font-mono text-xs">{d.ativo ? minutesToHHMM(calc.totalIntervaloMin) : '–'}</td>
                       {params.noturnoHabilitado && <>
+                        <td className="p-2 text-center font-mono text-xs">{d.ativo ? minutesToHHMM(calc.totalFictaMin) : '–'}</td>
                         <td className="p-2 text-center font-mono text-xs">{calc.noturnoRealMin > 0 ? minutesToHHMM(calc.noturnoRealMin) : '–'}</td>
                         <td className="p-2 text-center font-mono text-xs">{calc.noturnoConvertidoMin > 0 ? minutesToHHMM(calc.noturnoConvertidoMin) : '–'}</td>
                       </>}
@@ -362,9 +365,10 @@ const JornadaPage: React.FC = () => {
               <tfoot>
                 <tr className="border-t-2 font-bold">
                   <td className="p-2" colSpan={2 + params.slots}>Total Semanal</td>
-                  <td className="p-2 text-center font-mono">{minutesToHHMM(analise.totalSemanalMin)}</td>
+                  <td className="p-2 text-center font-mono">{minutesToHHMM(analise.totalSemanalRelogioMin)}</td>
                   <td className="p-2 text-center font-mono">{minutesToHHMM(analise.dias.reduce((s, d) => s + d.totalIntervaloMin, 0))}</td>
                   {params.noturnoHabilitado && <>
+                    <td className="p-2 text-center font-mono">{minutesToHHMM(analise.totalSemanalMin)}</td>
                     <td className="p-2 text-center font-mono">{minutesToHHMM(analise.dias.reduce((s, d) => s + d.noturnoRealMin, 0))}</td>
                     <td className="p-2 text-center font-mono">{minutesToHHMM(analise.dias.reduce((s, d) => s + d.noturnoConvertidoMin, 0))}</td>
                   </>}
@@ -372,6 +376,13 @@ const JornadaPage: React.FC = () => {
               </tfoot>
             </table>
           </div>
+          {params.noturnoHabilitado && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Hora noturna de 52min30s, das {params.noturnoInicio} às {params.noturnoFim}.
+              Jornada ficta = tempo de relógio − noturno de relógio + noturno reduzido.
+              A jornada ficta compõe a carga semanal, o saldo e o enquadramento; os descansos são medidos no relógio.
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -387,7 +398,7 @@ const JornadaPage: React.FC = () => {
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             <div className="border rounded p-3 text-center">
-              <div className="text-muted-foreground text-xs">Total Apurado</div>
+              <div className="text-muted-foreground text-xs">{params.noturnoHabilitado ? 'Jornada ficta — enquadramento' : 'Total Apurado'}</div>
               <div className="font-bold font-mono text-lg">{minutesToHHMM(analise.totalSemanalMin)}</div>
             </div>
             <div className="border rounded p-3 text-center">
@@ -407,6 +418,10 @@ const JornadaPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {params.noturnoHabilitado && (
+            <p className="text-sm">Total semanal de relógio: <strong className="font-mono">{minutesToHHMM(analise.totalSemanalRelogioMin)}</strong> · Jornada ficta: <strong className="font-mono">{minutesToHHMM(analise.totalSemanalMin)}</strong></p>
+          )}
 
           {analise.apontamentos.length > 0 && (
             <div className="bg-destructive/5 rounded p-4 space-y-1">
@@ -487,7 +502,7 @@ const JornadaPage: React.FC = () => {
 
             <div className="grid grid-cols-3 gap-2 text-center text-sm">
               <div className="border rounded p-2">
-                <div className="text-xs text-muted-foreground">Apurado</div>
+                <div className="text-xs text-muted-foreground">{params.noturnoHabilitado ? 'Jornada ficta' : 'Apurado'}</div>
                 <div className="font-mono font-bold">{minutesToHHMM(analise.totalSemanalMin)}</div>
               </div>
               <div className="border rounded p-2">

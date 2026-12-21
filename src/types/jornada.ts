@@ -29,6 +29,7 @@ export interface JornadaDiaResultado {
   ativo: boolean;
   marcacoes: string[];
   totalTrabalhadoMin: number;
+  totalFictaMin: number;
   totalIntervaloMin: number;
   noturnoRealMin: number;
   noturnoConvertidoMin: number;
@@ -45,6 +46,7 @@ export interface TempoParcialAnalise {
 export interface JornadaAnalise {
   dias: JornadaDiaResultado[];
   totalSemanalMin: number;
+  totalSemanalRelogioMin: number;
   cargaContratadaMin: number;
   saldoMin: number;
   statusGeral: 'ok' | 'atencao' | 'critico';
@@ -63,7 +65,7 @@ export function createDefaultParams(): JornadaParams {
     intervaloMinimo4a6h: '00:15',
     intervaloMinimoAcima6h: '01:00',
     interjornadaMinima: '11:00',
-    noturnoHabilitado: false,
+    noturnoHabilitado: true,
     noturnoInicio: '22:00',
     noturnoFim: '05:00',
     toleranciaMinutos: 10,

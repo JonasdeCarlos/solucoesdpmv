@@ -1,3 +1,8 @@
+# Verificação de Jornada
+- [x] Considerar a jornada ficta na carga, saldo e enquadramento, demonstrando tempo de relógio e reduzido na tela, impressão e parecer.
+- [x] Nove testes passaram; tela, impressão e PDF conferidos com dados fictícios e rede simulada (28:00 de relógio, 31:24 fictas). Duas páginas do PDF inspecionadas sem cortes ou sobreposições.
+- [ ] Conferir com conta real — o Supabase externo não disponibilizou sessão autorizada; nenhum dado real foi alterado.
+
 # Formulários de admissão
 - [x] Corrigir entrada sem sessão e retorno após login; mensagens de sessão, autorização e senha distintas, quatro testes passaram e fluxo conferido com rede simulada.
 - [ ] Validar senha do escritório com conta real — sessão indisponível no Supabase externo; senha não alterada.
