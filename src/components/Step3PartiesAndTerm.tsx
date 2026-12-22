@@ -10,7 +10,7 @@ import { ArrowLeft, FileText, Copy, Download, Calculator, RefreshCw } from 'luci
 import { Check, ChevronsUpDown, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useClientes } from '@/hooks/useClientes';
-import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, calcularTotal, calcularVerbas, getBaseCalculo, recalcDependents, MOTIVO_TERMO_TITULO, MOTIVO_TERMO_CORPO, MOTIVO_LABELS } from '@/utils/calculations';
+import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, calcularTotal, calcularVerbas, getBaseCalculo, getBaseFgtsMesRescisao, recalcDependents, MOTIVO_TERMO_TITULO, MOTIVO_TERMO_CORPO, MOTIVO_LABELS } from '@/utils/calculations';
 import { calcularFgtsDetalhado } from '@/utils/fgtsDetail';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { detalharPeriodosFerias } from '@/utils/feriasPeriodos';
@@ -315,22 +315,14 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
         lines.push(`${itemNum}) FGTS DO PERÍODO (informado manualmente)`);
         lines.push(`   Valor informado: ${formatCurrency(step2.fgtsManual)}`);
       } else {
-        const decimoFormula = sal * (step2.meses13Proporcional / 12);
-        const decimoEdit = valorVerba('13_proporcional') || decimoFormula;
-        const saldoEdit = valorVerba('saldo_salario');
+        const decimoEdit = valorVerba('13_proporcional');
         const fgtsDetail = calcularFgtsDetalhado(
           sal, step1.dataAdmissao, step1.dataDesligamento,
           decimoEdit, step2.incluir13AnosAnteriores, step2.diasTrabalhadosMes,
-          step1.fgtsApenasMesRescisao,
+          step1.fgtsApenasMesRescisao, getBaseFgtsMesRescisao(verbas),
         );
 
-        // Aplica o saldo de salário editado no último mês (mês do desligamento)
-        let baseSalarialAjustada = fgtsDetail.baseSalarial;
-        if (fgtsDetail.meses.length > 0 && saldoEdit > 0) {
-          const ultimo = fgtsDetail.meses[fgtsDetail.meses.length - 1];
-          baseSalarialAjustada = baseSalarialAjustada - ultimo.valorBase + saldoEdit;
-          ultimo.valorBase = Math.round(saldoEdit * 100) / 100;
-        }
+        const baseSalarialAjustada = fgtsDetail.baseSalarial;
         const baseTotalAjustada = baseSalarialAjustada + decimoEdit + fgtsDetail.base13Anterior;
         const fgtsTotalAjustado = Math.round(baseTotalAjustada * 0.08 * 100) / 100;
 

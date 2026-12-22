@@ -1,4 +1,4 @@
-import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, type MotivoRescisao as MotivoCalc, getBaseCalculo, MOTIVO_LABELS } from '@/utils/calculations';
+import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, type MotivoRescisao as MotivoCalc, getBaseCalculo, getBaseFgtsMesRescisao, MOTIVO_LABELS } from '@/utils/calculations';
 import { calcularFgtsDetalhado } from '@/utils/fgtsDetail';
 import { detalharPeriodosFerias } from '@/utils/feriasPeriodos';
 import { formatCurrency } from '@/utils/formatters';
@@ -119,7 +119,7 @@ export function montarDadosRescisao(
 
   let fgts: DadosFgts | undefined;
   if (step1.calculaFGTS && valor('fgts') && !step2.fgtsManual && step1.dataAdmissao && step1.dataDesligamento) {
-    const det = calcularFgtsDetalhado(sal, step1.dataAdmissao, step1.dataDesligamento, decimo, step2.incluir13AnosAnteriores, step2.diasTrabalhadosMes, step1.fgtsApenasMesRescisao);
+    const det = calcularFgtsDetalhado(sal, step1.dataAdmissao, step1.dataDesligamento, decimo, step2.incluir13AnosAnteriores, step2.diasTrabalhadosMes, step1.fgtsApenasMesRescisao, getBaseFgtsMesRescisao(verbas));
     const outras: { rotulo: string; base: number }[] = [];
     if (valor('fgts_aviso')) outras.push({ rotulo: 'Aviso prévio indenizado e reflexos', base: valor('aviso_previo_indenizado') + valor('dias_indenizados_ano') + valor('reflexo_aviso_13') });
     fgts = {

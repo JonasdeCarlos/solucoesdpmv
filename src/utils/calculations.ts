@@ -118,6 +118,13 @@ export interface VerbaRescisoria {
   tipo: 'credito' | 'debito';
 }
 
+/** Base mensal efetivamente paga, sem médias usadas apenas nos reflexos. */
+export function getBaseFgtsMesRescisao(verbas: VerbaRescisoria[]): number {
+  return round2(verbas
+    .filter(v => v.tipo === 'credito' && (v.id === 'saldo_salario' || v.id.startsWith('saldo_verba_')))
+    .reduce((total, v) => total + (v.valor || 0), 0));
+}
+
 export interface Step3Data {
   empregadorNome: string;
   empregadorCPF: string;
@@ -330,7 +337,9 @@ export function calcularVerbas(step1: Step1Data, step2: Step2Data): VerbaResciso
           }
 
           // FGTS: mês completo = salário integral; parcial = proporcional
-          baseFGTS += diasTrabalhados >= 30 ? sal : (sal / 30) * diasTrabalhados;
+          baseFGTS += isLastMonth
+            ? getBaseFgtsMesRescisao(verbas)
+            : (diasTrabalhados >= 30 ? sal : (sal / 30) * diasTrabalhados);
 
           cursor.setMonth(cursor.getMonth() + 1);
         }
@@ -522,15 +531,7 @@ export function recalcDependents(
         let valorBase: number;
         if (isLastMonth) {
           // Saldo de salário + verbas adicionais do mês (possivelmente editados)
-          valorBase =
-            valOf('saldo_salario') +
-            next
-              .filter((v) => v.id.startsWith('saldo_verba_'))
-              .reduce((s, v) => s + (v.valor || 0), 0) +
-            // A opção de não pagar no saldo não altera a composição da base de FGTS.
-            (step1.verbasBase || [])
-              .filter((v) => v.calcularNoSaldo === false && (v.aplicacao ?? 'base') === 'base')
-              .reduce((s, v) => s + round2((v.valor || 0) * Math.min(step2.diasTrabalhadosMes, 30) / 30), 0);
+          valorBase = getBaseFgtsMesRescisao(next);
         } else if (isFirstMonth) {
           const diasReais = totalDiasNoMes - start.getDate() + 1;
           const dias = start.getDate() === 1 ? 30 : diasReais;

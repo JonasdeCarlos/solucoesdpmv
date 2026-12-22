@@ -25,6 +25,7 @@ export function calcularFgtsDetalhado(
   incluir13Anteriores: boolean,
   diasTrabalhadosMesDesligamento?: number,
   apenasUltimoMes?: boolean,
+  baseMesDesligamento?: number,
 ): FgtsDetalheResult {
   const meses: FgtsMesDetalhe[] = [];
   let baseSalarial = 0;
@@ -64,7 +65,9 @@ export function calcularFgtsDetalhado(
       }
 
       // Mês completo = salário integral (padrão CLT)
-      const valorBase = diasTrabalhados >= 30 ? salario : (salario / 30) * diasTrabalhados;
+      const valorBase = isLastMonth && typeof baseMesDesligamento === 'number'
+        ? baseMesDesligamento
+        : (diasTrabalhados >= 30 ? salario : (salario / 30) * diasTrabalhados);
       baseSalarial += valorBase;
 
       meses.push({

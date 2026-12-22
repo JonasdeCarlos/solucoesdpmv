@@ -43,11 +43,39 @@ describe('Bases habituais e pagamento no saldo', () => {
     expect(getBaseCalculo(dados)).toBe(3000);
     expect(calcularVerbas(dados, periodo).find(v => v.id === 'saldo_verba_habitual')?.valor).toBe(300);
   });
-  it('não muda a base de FGTS ao recalcular uma verba que apenas compõe base', () => {
+  it('exclui médias não pagas da base mensal do FGTS, mantendo o 13º', () => {
     const dados = entrada(false);
+    const verbas = calcularVerbas(dados, periodo);
+    expect(verbas.find(v => v.id === 'fgts')?.valor).toBe(144);
+    expect(recalcDependents(verbas, dados, periodo).find(v => v.id === 'fgts')?.valor).toBe(144);
+  });
+  it('inclui as verbas efetivamente pagas no saldo na base mensal do FGTS', () => {
+    const dados = entrada(true);
     const verbas = calcularVerbas(dados, periodo);
     expect(verbas.find(v => v.id === 'fgts')?.valor).toBe(168);
     expect(recalcDependents(verbas, dados, periodo).find(v => v.id === 'fgts')?.valor).toBe(168);
+  });
+  it('leva a base mensal de dezembro sem médias para a memória do termo', () => {
+    const dados = { ...entrada(false), salarioMensal: 2200, dataAdmissao: new Date(2026, 8, 18), dataDesligamento: new Date(2026, 11, 16),
+      verbasBase: [{ id: 'media', descricao: 'Média', valor: 871.90, aplicacao: 'base' as const, calcularNoSaldo: false }] };
+    const p = { ...periodo, diasTrabalhadosMes: 16, meses13Proporcional: 3,
+      outrosCreditos: [{ id: 'he', descricao: 'HORA EXTRA FOLGA 120%', valor: 223.63, incideFGTS: true },
+        { id: 'dsr', descricao: 'DSR HORA EXTRA FOLGA 120%', valor: 51.61, incideFGTS: true }] };
+    const verbas = calcularVerbas(dados, p);
+    const doc = montarDadosRescisao(dados, p, {
+      empregadorNome: '', empregadorCPF: '', empregadorEndereco: '', empregadorTipo: 'empresa', empregadorCNPJ: '',
+      empregadoNome: '', empregadoCPF: '', empregadoEndereco: '', localAssinatura: '', dataAssinatura: '',
+    }, verbas);
+    expect(doc.fgts?.meses).toEqual([{ competencia: 'Dez/2026', dias: 16, base: 1173.33 }]);
+    expect(doc.fgts?.base13).toBe(767.98);
+    expect(verbas.find(v => v.id === 'fgts')?.valor).toBe(155.30);
+    expect(verbas.find(v => v.id === 'fgts_outros_creditos')?.valor).toBe(22.02);
+    expect(recalcDependents(verbas, dados, p).find(v => v.id === 'fgts')?.valor).toBe(155.30);
+    const editadas = verbas.map(v => v.id === 'saldo_salario' ? { ...v, valor: 1000 } : v);
+    const recalculadas = recalcDependents(editadas, dados, p);
+    expect(recalculadas.find(v => v.id === 'fgts')?.valor).toBe(141.44);
+    const zeradas = verbas.filter(v => v.id !== 'saldo_salario');
+    expect(recalcDependents(zeradas, dados, p).find(v => v.id === 'fgts')?.valor).toBe(61.44);
   });
   it('limita o pagamento da verba a 30 dias', () => {
     expect(calcularVerbas(entrada(true), { ...periodo, diasTrabalhadosMes: 31 })
