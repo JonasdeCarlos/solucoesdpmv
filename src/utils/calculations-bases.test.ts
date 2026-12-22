@@ -88,7 +88,7 @@ describe('Bases habituais e pagamento no saldo', () => {
       empregadoNome: '', empregadoCPF: '', empregadoEndereco: '', localAssinatura: '', dataAssinatura: '',
     }, calcularVerbas(dados, periodo));
     const texto = JSON.stringify(doc);
-    expect(texto).not.toContain('Gratificação');
+    expect(doc.verbas.some(v => v.descricao === 'Gratificação')).toBe(false);
     expect(texto).toContain('3.000,00');
     expect(texto).toContain('1.500,00');
   });

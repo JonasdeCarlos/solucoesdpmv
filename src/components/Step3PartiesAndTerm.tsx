@@ -21,7 +21,7 @@ import { generateDemonstrativoPDF } from '@/utils/pdfGenerator';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { gerarTermoRescisaoPdf } from '@/lib/rescisao/gerarTermoRescisaoPdf';
-import { montarDadosRescisao, sugerirCodigoMotivo } from '@/lib/rescisao/montarDadosRescisao';
+import { montarDadosRescisao, sugerirCodigoMotivo, descreverBaseComMedias } from '@/lib/rescisao/montarDadosRescisao';
 import { useMotivosRescisao, motivosAtivos } from '@/lib/rescisao/useMotivosRescisao';
 
 interface Step3Props {
@@ -180,8 +180,14 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
     lines.push('');
     lines.push(`Admissão: ${dataAdm}`);
     lines.push(`Desligamento: ${dataDesl}`);
-    lines.push(`Salário mensal: ${formatCurrency(sal)}`);
+    lines.push(`Salário mensal: ${formatCurrency(step1.salarioMensal)}`);
     lines.push(`Motivo: ${motivo}`);
+    const composicao = descreverBaseComMedias(step1);
+    if (composicao.length) {
+      lines.push('', 'COMPOSIÇÃO DA BASE DE CÁLCULO — MÉDIAS E VERBAS HABITUAIS');
+      lines.push(...composicao);
+      lines.push('Esta base é usada no 13º, férias, aviso e respectivos reflexos. O FGTS mensal considera somente as verbas efetivamente pagas no saldo.');
+    }
     lines.push('');
     lines.push('───────────────────────────────────────────────────');
 
@@ -189,13 +195,13 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
 
     // Saldo de salário
     if (verbaAtiva('saldo_salario')) {
-      const saldoSalCalc = (sal / 30) * step2.diasTrabalhadosMes;
+      const saldoSalCalc = (step1.salarioMensal / 30) * Math.min(step2.diasTrabalhadosMes, 30);
       const saldoSal = valorVerba('saldo_salario');
       lines.push('');
       lines.push(`${itemNum}) SALDO DE SALÁRIO`);
       lines.push(`   Verba calculada sobre os dias informados.`);
       lines.push(`   Fórmula: Salário / 30 × dias informados`);
-      lines.push(`   ${formatCurrency(sal)} / 30 × ${step2.diasTrabalhadosMes} dias = ${formatCurrency(saldoSalCalc)}`);
+      lines.push(`   ${formatCurrency(step1.salarioMensal)} / 30 × ${Math.min(step2.diasTrabalhadosMes, 30)} dias = ${formatCurrency(saldoSalCalc)}`);
       if (Math.abs(saldoSal - saldoSalCalc) > 0.01) {
         lines.push(`   ⚠ Valor ajustado manualmente: ${formatCurrency(saldoSal)}`);
       }
@@ -402,10 +408,19 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
     }
 
     // Outros
+    const memoriaDocumento = montarDadosRescisao(step1, step2, data, verbas).verbas;
+    const explicarExtra = (id: string) => {
+      const indice = verbas.filter(v => v.valor !== 0).findIndex(v => v.id === id);
+      const memoria = memoriaDocumento[indice]?.memoria;
+      if (memoria?.formula) lines.push(`   Fórmula: ${memoria.formula}`);
+      if (memoria?.calculo) lines.push(`   ${memoria.calculo}`);
+      if (memoria?.observacao) lines.push(`   ${memoria.observacao}`);
+    };
     step2.outrosCreditos.forEach((c, idx) => {
       if (c.valor > 0 && verbaAtiva(`outros_creditos_${idx}`)) {
         lines.push('');
         lines.push(`${itemNum}) ${(c.descricao || 'OUTROS CRÉDITOS').toUpperCase()}: ${formatCurrency(c.valor)}`);
+        explicarExtra(`outros_creditos_${idx}`);
         itemNum++;
       }
     });
@@ -413,6 +428,7 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
       if (d.valor > 0 && verbaAtiva(`outros_descontos_${idx}`)) {
         lines.push('');
         lines.push(`${itemNum}) ${(d.descricao || 'OUTROS DESCONTOS').toUpperCase()} (DÉBITO): -${formatCurrency(d.valor)}`);
+        explicarExtra(`outros_descontos_${idx}`);
         itemNum++;
       }
     });

@@ -41,6 +41,17 @@ export function sugerirCodigoMotivo(
 }
 
 const brl = formatCurrency;
+/** Explicação da base, compartilhada pela memória em texto e PDF. */
+export function descreverBaseComMedias(step1: Step1Data): string[] {
+  const medias = (step1.verbasBase || []).filter(v => (v.aplicacao ?? 'base') === 'base' && v.valor);
+  if (!medias.length) return [];
+  const total = medias.reduce((s, v) => s + v.valor, 0);
+  return [
+    `Salário mensal: ${brl(step1.salarioMensal)}.`,
+    ...medias.map(v => `${v.descricao?.trim() || 'Média / verba habitual'}: ${brl(v.valor)} (${v.calcularNoSaldo === false ? 'somente composição da base; não paga no saldo' : 'compõe a base e é paga proporcionalmente no saldo'}).`),
+    `Base com médias: ${brl(step1.salarioMensal)} + ${brl(total)} = ${brl(getBaseCalculo(step1))}.`,
+  ];
+}
 const iso = (d: Date | null) =>
   d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
 
@@ -59,7 +70,7 @@ export function montarDadosRescisao(
   const decimo = sal * (step2.meses13Proporcional / 12);
   const totalFerias = valor('ferias_proporcionais') + valor('ferias_vencidas');
 
-  const memoria = (v: VerbaRescisoria): Verba['memoria'] => {
+  const memoriaOriginal = (v: VerbaRescisoria): Verba['memoria'] => {
     switch (v.id) {
       case 'saldo_salario':
         return { formula: 'Salário mensal ÷ 30 × dias trabalhados', calculo: `${brl(step1.salarioMensal)} ÷ 30 × ${Math.min(step2.diasTrabalhadosMes, 30)} = ${brl(v.valor)}` };
@@ -107,6 +118,28 @@ export function montarDadosRescisao(
       default:
         return v.referencia ? { calculo: `${v.referencia} = ${brl(v.valor)}` } : undefined;
     }
+  };
+
+  const idsComBase = new Set(['13_proporcional', 'ferias_proporcionais', 'ferias_vencidas',
+    'aviso_previo_indenizado', 'dias_indenizados_ano', 'reflexo_aviso_13', 'reflexo_aviso_ferias', 'desconto_aviso']);
+  const composicao = descreverBaseComMedias(step1);
+  const memoria = (v: VerbaRescisoria): Verba['memoria'] => {
+    let m = memoriaOriginal(v);
+    const match = v.id.match(/^outros_(creditos|descontos)_(\d+)$/);
+    const extra = match ? (match[1] === 'creditos' ? step2.outrosCreditos : step2.outrosDescontos)[Number(match[2])] : undefined;
+    const tipo = extra?.tipoCalculo;
+    const usaBaseExtra = tipo && tipo !== 'manual' && !extra?.isDSR;
+    if (usaBaseExtra) {
+      const divisor = tipo === 'dias' ? 30 : 220;
+      const adicional = extra.adicionalPercent ?? (tipo === 'hora_extra' ? 50 : 20);
+      const fator = tipo === 'hora_extra' ? ` × (1 + ${adicional}%)` : tipo === 'adicional_noturno' ? ` × ${adicional}%` : '';
+      m = { formula: `Base com médias ÷ ${divisor} × quantidade${fator}`,
+        calculo: `${brl(sal)} ÷ ${divisor} × ${(extra.quantidade || 0).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}${fator} = ${brl(v.valor)}` };
+    } else if (extra && !extra.isDSR) {
+      m = { calculo: `Valor informado: ${brl(v.valor)}`, observacao: 'Lançamento manual; sem aplicação automática de salário ou médias.' };
+    }
+    if (!(idsComBase.has(v.id) || v.id.startsWith('13_ano_') || usaBaseExtra) || !composicao.length) return m;
+    return { ...m, observacao: ['Composição da base de cálculo:', ...composicao, m?.observacao].filter(Boolean).join('\n') };
   };
 
   const lista: Verba[] = ativas.map((v) => ({

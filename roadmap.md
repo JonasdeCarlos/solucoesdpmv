@@ -1,4 +1,5 @@
 # Bases habituais na rescisão
+- [x] Discriminar salário e médias na base dos adicionais/reflexos em texto e PDF, sem alterar cálculos. Cópia, emissão e recarregamento conferidos com rede simulada; páginas da memória inspecionadas sem cortes ou sobreposições. Histórico reutiliza a mesma emissão; capa do montador e demonstrativo de valores não calculam bases. Nenhum documento já emitido alterado.
 - [x] Corrigir o FGTS mensal que incluía médias não pagas no saldo e alinhar texto/PDF; conferir o PDF enviado (Dez/2026: base R$ 1.173,33, FGTS do período R$ 155,30, adicionais R$ 22,02). Vinte testes passaram; cálculo, edição, recálculo, recarregamento e PDF conferidos com rede simulada. Quadro corrigido inspecionado sem cortes ou sobreposições; nenhum cálculo real alterado.
 - [x] Acrescentar escolha por verba entre pagamento no saldo e apenas composição da base, preservando cálculos anteriores.
 - [x] Dezoito testes de cálculo, recálculo e dados dos documentos passaram; marcar, desmarcar, recarregar e pagamento proporcional conferidos na tela com rede e dados simulados. Nenhum cálculo real alterado.
