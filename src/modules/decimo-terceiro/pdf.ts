@@ -9,8 +9,9 @@ import type { TabelasLegais } from '@/modules/liquido-bruto/engine';
 import { baseFGTS13 } from './engine';
 
 const dataBR = (v: string) => v.split('-').reverse().join('/');
+export const referencia13 = (p: Entrada13) => p.periodoPersonalizado ? `período de ${dataBR(p.inicioPeriodo || '')} a ${dataBR(p.fimPeriodo || '')}` : String(p.ano);
 export function dadosRecibo13(p: Entrada13, r: Resultado13): DadosRecibo {
-  return { titulo: `RECIBO DE 13º SALÁRIO – ${tipos[p.tipo]} – ${p.ano}`, pagador: { nome: p.empresaNome, documento: p.empresaDoc, endereco: p.endereco }, recebedor: { nome: p.nome, cpf: p.cpf, cargo: p.cargo }, referente: `pagamento do 13º salário de ${p.ano} (${tipos[p.tipo].toLowerCase()})`, itens: r.itens, local: p.local, data: p.pagamento };
+  return { titulo: `RECIBO DE 13º SALÁRIO – ${tipos[p.tipo]} – ${p.ano}`, pagador: { nome: p.empresaNome, documento: p.empresaDoc, endereco: p.endereco }, recebedor: { nome: p.nome, cpf: p.cpf, cargo: p.cargo }, referente: `pagamento do 13º salário — ${referencia13(p)} (${tipos[p.tipo].toLowerCase()})`, itens: r.itens, local: p.local, data: p.pagamento };
 }
 const nomeArquivo = (p: Entrada13) => `${p.nome.trim().replace(/[^\p{L}\p{N}]+/gu, '_')}_${p.ano}_${p.tipo}`;
 export function recibo13Pdf(p: Entrada13, r: Resultado13) { return gerarReciboPagamentoPdf(dadosRecibo13(p, r)); }
@@ -29,6 +30,7 @@ export function memoria13Pdf(p: Entrada13, r: Resultado13, t: TabelasLegais) {
   doc.text('MEMÓRIA DE CÁLCULO — 13º SALÁRIO', 16, y); y += 7;
   doc.setFontSize(10); doc.setTextColor(...c.verde); doc.text(`${tipos[p.tipo]} — ${p.ano}`, 16, y); y += 9;
   table('Identificação', ['Campo', 'Dados'], [
+    ...(p.periodoPersonalizado ? [['Período de cálculo', referencia13(p)]] : []),
     ['Empresa', `${p.empresaNome} — ${p.empresaDoc}`], ['Funcionário', `${p.nome} — CPF ${p.cpf}`], ['Cargo / Admissão', `${p.cargo || '—'} / ${dataBR(p.admissao)}`], ['Remuneração', { fixo: 'Fixo', misto: 'Fixo + Variáveis', variavel: 'Só Variáveis' }[p.remuneracao]], ['Salário atual / Pagamento', `${formatCurrency(p.salario)} / ${dataBR(p.pagamento)}`], ...(r.inss > 0 || r.irrf > 0 ? [['Parâmetros vigentes desde', dataBR(t.vigencia_inicio)]] : [])
   ]);
   table(`Avos mês a mês — ${r.avos}/12`, ['Mês', 'Dias no contrato', 'Conta avo', 'Ajuste / Observação'], r.grade.map(a => [meses[a.mes], a.dias, a.noPeriodo ? a.conta ? 'Sim' : 'Não' : 'Fora do período', a.ajustado ? a.observacao : 'Automático']));

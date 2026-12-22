@@ -15,6 +15,7 @@ export interface Entrada13 {
   empresaId: string; empresaNome: string; empresaDoc: string; endereco: string;
   funcionarioId: string; nome: string; cpf: string; cargo: string; admissao: string;
   salario: number; dependentes: number; ano: number; pagamento: string; local: string;
+  periodoPersonalizado?: boolean; inicioPeriodo?: string; fimPeriodo?: string;
   tipo: TipoPagamento; remuneracao: 'fixo' | 'misto' | 'variavel';
   ajustes: Record<number, { conta: boolean; observacao: string }>;
   rubricas: RubricaMedia[]; incluirDezembro: boolean; divisorHoras: number;
