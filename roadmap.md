@@ -24,7 +24,7 @@
 - [ ] Validar salvamento e acesso entre contas reais — sessão indisponível no Supabase externo; nenhum ponto real foi criado ou alterado.
 
 # 13º Salário no Recibo Avulso
-- [ ] Oferecer período personalizado, conferir avos de 26/04/2026 a 05/08/2026 e identificar datas na tela, histórico e PDFs.
+- [x] Oferecer período personalizado e identificar datas na tela, histórico e PDFs. Exemplo 26/04/2026 a 05/08/2026 conferido em 3/12; 45 testes passaram. Datas inválidas, download e duplicação após recarregar conferidos com rede simulada; nenhuma emissão real.
 - [x] Escolher base bruta total ou desta parcela para FGTS; 53 testes passaram, valores com adiantamento conferidos na tela e PDF com dados simulados, sem cortes ou sobreposições.
 - [x] Oferecer FGTS como provento opcional no recibo e no líquido, preservando o modo informativo e históricos anteriores; 51 testes passaram, tela e PDFs de emissão/reesmissão conferidos com dados simulados, sem cortes ou sobreposições.
 - [x] Oferecer recibo + memória em um PDF e omitir tributos sem valor; emissão e reemissão conferidas no navegador com dados simulados, três páginas inspecionadas sem cortes ou sobreposições.

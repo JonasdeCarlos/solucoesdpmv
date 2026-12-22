@@ -21,6 +21,13 @@ const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), 
 const textoTabelas = () => JSON.stringify(vi.mocked(autoTable).mock.calls.map(([, options]) => options));
 beforeEach(() => { vi.mocked(autoTable).mockClear(); });
 describe('Documentos do 13º salário', () => {
+  it('memória identifica início e fim do período personalizado e 3/12', () => {
+    const p = entrada({ periodoPersonalizado: true, inicioPeriodo: '2026-04-26', fimPeriodo: '2026-08-05' }), r = calcular13(p, t);
+    memoria13Pdf(p, r, t);
+    expect(textoTabelas()).toContain('26/04/2026 a 05/08/2026');
+    expect(textoTabelas()).toContain('750,00');
+    expect(r.avos).toBe(3);
+  });
   it('memória identifica o bruto total sem descontar a primeira parcela', () => {
     const p = entrada({ tipo: 'segunda', adiantamento: 1500, baseFGTS: 'total', aliquotaFGTS: 8, incluirFGTSNoRecibo: true });
     const r = calcular13(p, t);

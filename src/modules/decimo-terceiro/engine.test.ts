@@ -26,6 +26,36 @@ const t: TabelasLegais = {
 const entrada = (v: Partial<Entrada13> = {}): Entrada13 => ({ ...novaEntrada(), baseFGTS: undefined, calcularINSS: true, aliquotaFGTS: 8, empresaId: 'empresa-a', empresaNome: 'Hotel de Teste', empresaDoc: '12345678000199', nome: 'Ana Souza', cpf: '12345678901', cargo: 'Recepcionista', admissao: '2020-01-01', salario: 3000, ano: 2026, pagamento: '2026-12-20', ...v });
 const salvar = (p: Entrada13, id = 'recibo'): Recibo13Salvo => ({ id, empresa_id: p.empresaId, funcionario_chave: chaveFuncionario(p), funcionario_nome: p.nome, ano: p.ano, tipo: p.tipo, entradas: p, resultado: calcular13(p,t), tabelas: t, created_at: '2026-12-01' });
 describe('13º salário — regras do pedido', () => {
+  it('calcula 26/04/2026 a 05/08/2026 como 3/12, sem projetar dezembro', () => {
+    const p = entrada({ periodoPersonalizado: true, inicioPeriodo: '2026-04-26', fimPeriodo: '2026-08-05', tipo: 'unica', calcularINSS: false, aliquotaFGTS: 0 });
+    const r = calcular13(p, t);
+    expect(r.avos).toBe(3); expect(r.integral).toBe(750); expect(r.liquido).toBe(750); expect(r.erros).toEqual([]);
+    expect(r.grade.slice(3, 8).map(a => a.dias)).toEqual([5, 31, 30, 31, 5]);
+    expect(r.grade[11].noPeriodo).toBe(false);
+    expect(dadosRecibo13(p, r).referente).toContain('26/04/2026 a 05/08/2026');
+    expect(calcular13({ ...p, tipo: 'primeira', pagamento: '2026-08-05' }, t).principal).toBe(375);
+  });
+  it('conta 15 dias no fim do período, mas não 14, respeitando admissão', () => {
+    const p = entrada({ periodoPersonalizado: true, inicioPeriodo: '2026-01-01', fimPeriodo: '2026-08-14', admissao: '2026-08-01' });
+    expect(calcular13(p, t).avos).toBe(0);
+    expect(calcular13({ ...p, fimPeriodo: '2026-08-15' }, t).avos).toBe(1);
+  });
+  it('rejeita período inválido, invertido ou com anos diferentes', () => {
+    const p = entrada({ periodoPersonalizado: true, inicioPeriodo: '2026-04-26', fimPeriodo: '2026-08-05' });
+    expect(calcular13({ ...p, fimPeriodo: '' }, t).erros.join()).toContain('datas válidas de início e fim');
+    expect(calcular13({ ...p, fimPeriodo: '2026-04-01' }, t).erros.join()).toContain('posterior ao início');
+    expect(calcular13({ ...p, fimPeriodo: '2027-08-05' }, t).erros.join()).toContain('cada ano separadamente');
+  });
+  it('médias usam apenas meses com dias no período personalizado', () => {
+    const p = entrada({ periodoPersonalizado: true, inicioPeriodo: '2026-04-26', fimPeriodo: '2026-08-05', remuneracao: 'misto', rubricas: [{ id: 'com', descricao: 'Comissão', tipo: 'valor', percentual: 0, valores: [900,900,900,100,200,300,400,500,900,900,900,900], pronta: false, mediaPronta: 0 }] });
+    const m = calcular13(p, t).medias[0];
+    expect(m.meses).toEqual([3,4,5,6,7]); expect(m.divisor).toBe(5); expect(m.media).toBe(300);
+  });
+  it('não puxa pagamentos de outro período ou do cálculo anual', () => {
+    const p = entrada({ periodoPersonalizado: true, inicioPeriodo: '2026-04-26', fimPeriodo: '2026-08-05', tipo: 'primeira' });
+    const h = [salvar(p, 'igual'), salvar({ ...p, fimPeriodo: '2026-09-05' }, 'outro'), salvar(entrada({ tipo: 'primeira' }), 'anual')];
+    expect(valoresHistorico(h, p).adiantamento).toBe(375);
+  });
   it('permite FGTS sobre o bruto total sem reduzir adiantamento, INSS ou IRRF', () => {
     expect(novaEntrada().baseFGTS).toBe('total');
     const p = entrada({ tipo: 'segunda', adiantamento: 1500, baseFGTS: 'total', incluirFGTSNoRecibo: true });
