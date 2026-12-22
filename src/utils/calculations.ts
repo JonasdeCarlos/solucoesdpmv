@@ -61,6 +61,8 @@ export interface VerbaBase {
   valor: number;
   /** 'base' = integra a base de todas as verbas; 'saldo' = só compõe o saldo do mês da rescisão */
   aplicacao?: 'base' | 'saldo';
+  /** false = apenas compõe a base, sem pagamento proporcional no saldo. Ausente preserva cálculos anteriores. */
+  calcularNoSaldo?: boolean;
 }
 
 /** Base de cálculo dos proventos = salário mensal + verbas adicionais habituais */
@@ -71,12 +73,12 @@ export function getBaseCalculo(step1: Step1Data): number {
   return round2((step1.salarioMensal || 0) + extras);
 }
 
-/** Base usada apenas no saldo de salário do mês da rescisão (inclui verbas marcadas como 'saldo') */
+/** Base das verbas habilitadas para pagamento no saldo do mês da rescisão. */
 export function getBaseSaldo(step1: Step1Data): number {
-  const somenteSaldo = (step1.verbasBase || [])
-    .filter((v) => v.aplicacao === 'saldo')
+  const extras = (step1.verbasBase || [])
+    .filter((v) => v.calcularNoSaldo !== false)
     .reduce((s, v) => s + (v.valor || 0), 0);
-  return round2(getBaseCalculo(step1) + somenteSaldo);
+  return round2((step1.salarioMensal || 0) + extras);
 }
 
 export interface Step2Data {
@@ -144,9 +146,9 @@ export function calcularVerbas(step1: Step1Data, step2: Step2Data): VerbaResciso
     tipo: 'credito',
   });
 
-  // Cada verba adicional habitual sai em linha própria no mês da rescisão
+  // Apenas verbas habilitadas para pagamento saem em linha própria no saldo.
   (step1.verbasBase || []).forEach((vb) => {
-    if (!vb.valor) return;
+    if (!vb.valor || vb.calcularNoSaldo === false) return;
     verbas.push({
       id: `saldo_verba_${vb.id}`,
       verba: vb.descricao?.trim() || 'Verba adicional',
@@ -524,7 +526,11 @@ export function recalcDependents(
             valOf('saldo_salario') +
             next
               .filter((v) => v.id.startsWith('saldo_verba_'))
-              .reduce((s, v) => s + (v.valor || 0), 0);
+              .reduce((s, v) => s + (v.valor || 0), 0) +
+            // A opção de não pagar no saldo não altera a composição da base de FGTS.
+            (step1.verbasBase || [])
+              .filter((v) => v.calcularNoSaldo === false && (v.aplicacao ?? 'base') === 'base')
+              .reduce((s, v) => s + round2((v.valor || 0) * Math.min(step2.diasTrabalhadosMes, 30) / 30), 0);
         } else if (isFirstMonth) {
           const diasReais = totalDiasNoMes - start.getDate() + 1;
           const dias = start.getDate() === 1 ? 30 : diasReais;

@@ -242,7 +242,7 @@ const Step1InitialQuestions = ({ data, onChange, onNext }: Step1Props) => {
                 update({
                   verbasBase: [
                     ...(data.verbasBase || []),
-                    { id: safeUuid(), descricao: '', valor: 0, aplicacao: 'base' as const },
+                    { id: safeUuid(), descricao: '', valor: 0, aplicacao: 'base' as const, calcularNoSaldo: true },
                   ],
                 })
               }
@@ -266,7 +266,7 @@ const Step1InitialQuestions = ({ data, onChange, onNext }: Step1Props) => {
                 value={v.aplicacao ?? 'base'}
                 onValueChange={(val) => {
                   const list = [...(data.verbasBase || [])];
-                  list[idx] = { ...v, aplicacao: val as 'base' | 'saldo' };
+                  list[idx] = { ...v, aplicacao: val as 'base' | 'saldo', ...(val === 'saldo' ? { calcularNoSaldo: true } : {}) };
                   update({ verbasBase: list });
                 }}
               >
@@ -291,6 +291,21 @@ const Step1InitialQuestions = ({ data, onChange, onNext }: Step1Props) => {
                   update({ verbasBase: list });
                 }}
               />
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id={`saldo-habitual-${v.id}`}
+                  checked={v.calcularNoSaldo !== false}
+                  disabled={v.aplicacao === 'saldo'}
+                  onCheckedChange={(checked) => {
+                    const list = [...(data.verbasBase || [])];
+                    list[idx] = { ...v, calcularNoSaldo: checked === true };
+                    update({ verbasBase: list });
+                  }}
+                />
+                <Label htmlFor={`saldo-habitual-${v.id}`} className="text-sm">
+                  Calcular no saldo de salário
+                </Label>
+              </div>
               <Button
                 type="button"
                 variant="ghost"
@@ -301,6 +316,11 @@ const Step1InitialQuestions = ({ data, onChange, onNext }: Step1Props) => {
               </Button>
             </div>
           ))}
+          {(data.verbasBase || []).length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Marcado: paga a verba proporcional aos dias do mês em linha própria. Desmarcado: apenas compõe a base de cálculo, sem pagamento no saldo. Na opção “Só saldo do mês da rescisão”, o pagamento permanece obrigatório.
+            </p>
+          )}
           {(data.verbasBase || []).length > 0 && (
             <p className="text-sm text-muted-foreground">
               Base de cálculo dos proventos:{' '}

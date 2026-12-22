@@ -62,7 +62,7 @@ export function montarDadosRescisao(
   const memoria = (v: VerbaRescisoria): Verba['memoria'] => {
     switch (v.id) {
       case 'saldo_salario':
-        return { formula: 'Salário ÷ 30 × dias trabalhados', calculo: `${brl(sal)} ÷ 30 × ${step2.diasTrabalhadosMes} = ${brl(v.valor)}` };
+        return { formula: 'Salário mensal ÷ 30 × dias trabalhados', calculo: `${brl(step1.salarioMensal)} ÷ 30 × ${Math.min(step2.diasTrabalhadosMes, 30)} = ${brl(v.valor)}` };
       case '13_proporcional':
         return { formula: 'Salário × meses ÷ 12', calculo: `${brl(sal)} × ${step2.meses13Proporcional}/12 = ${brl(v.valor)}` };
       case 'ferias_proporcionais':

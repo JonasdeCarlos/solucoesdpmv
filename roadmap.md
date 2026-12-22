@@ -1,3 +1,7 @@
+# Bases habituais na rescisão
+- [x] Acrescentar escolha por verba entre pagamento no saldo e apenas composição da base, preservando cálculos anteriores.
+- [x] Dezoito testes de cálculo, recálculo e dados dos documentos passaram; marcar, desmarcar, recarregar e pagamento proporcional conferidos na tela com rede e dados simulados. Nenhum cálculo real alterado.
+
 # Verificação de Jornada
 - [x] Atualizar a configuração antiga que oculta a jornada ficta sem apagar horários; reproduzido antes e conferido após a correção com rede simulada.
 - [x] Corrigir replicação de pares completos e atualização dos dias replicados, preservar dias personalizados/inativos e oferecer botão explícito. Quinze testes passaram; digitação, botão e recarregamento conferidos na tela.
