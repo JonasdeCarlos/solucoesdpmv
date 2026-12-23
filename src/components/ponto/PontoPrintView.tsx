@@ -83,7 +83,25 @@ const PontoPrintView: React.FC<Props> = ({ identificacao, config, diasCalculados
           .tipos-resumo .chips { display: flex; flex-wrap: wrap; gap: 6px; }
           .tipos-resumo .chip { background: #f3f4f6; border: 1px solid #ddd; border-radius: 3px; padding: 2px 8px; font-family: monospace; }
           .tipos-resumo .chip b { font-family: Arial, sans-serif; margin-right: 4px; }
-          @media print { body { padding: 10mm; } }
+          @page { size: A4 portrait; margin: 8mm; }
+          @media print {
+            body { padding: 0; font-size: 8pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .header { margin-bottom: 6px; padding-bottom: 5px; }
+            .header-grid { font-size: 8pt; gap: 5px; }
+            .header-grid div { line-height: 1.25; }
+            table { font-size: 7pt; margin-top: 5px; }
+            th, td { padding: 1px 2px; }
+            th { font-size: 6.5pt; }
+            tr, .summary-item, .tipos-resumo, .signatures { break-inside: avoid; }
+            .summary { margin-top: 7px; gap: 4px; }
+            .summary-item { padding: 3px; }
+            .summary-item .value { font-size: 10pt; }
+            .tipos-resumo { margin-top: 6px; padding: 4px 6px; font-size: 7pt; }
+            .tipos-resumo .titulo { font-size: 7pt; margin-bottom: 3px; }
+            .tipos-resumo .chips { gap: 4px; }
+            .tipos-resumo .chip { padding: 1px 5px; }
+            .signatures { margin-top: 22px; }
+          }
         </style>
       </head>
       <body>${content.innerHTML}
