@@ -19,6 +19,7 @@
 - [ ] Validar gravação com conta real — sessão indisponível no Supabase externo; nenhum formulário real foi criado, alterado ou apagado.
 
 # Apuração de Ponto
+- [x] Alinhar PDF baixado ao estilo da impressão: identificação em duas colunas, tabela clara, cartões com cores e memória em blocos, sem alterar cálculo ou download. Downloads de quatro/seis marcações, opção de intrajornada e bloqueio de janela conferidos com rede simulada; oito testes passaram. PDF de 31 dias com faltas, folgas e noturno inspecionado sem cortes, com assinaturas na mesma página após ajuste de espaçamento; Safari e conta real não conferidos.
 - [x] Acrescentar download direto do PDF sem janelas novas e corrigir a espera da impressão; avisar bloqueios também na folha em branco e banco de horas. Downloads com quatro/seis marcações e opção de intrajornada conferidos com rede simulada; oito testes passaram. PDF de 31 dias inspecionado, com assinaturas na mesma página após ajuste de espaçamento. Safari/MacBook e conta real não disponíveis para conferência.
 - [x] Salvar cálculo completo no Supabase e permitir consulta de todos os cálculos por administradores, mantendo usuários isolados; políticas e permissões conferidas.
 - [x] Conferir salvamento, reabertura, atualização, cópia e pesquisa na tela com dados simulados; seis testes passaram.
