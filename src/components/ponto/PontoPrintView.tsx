@@ -1,9 +1,12 @@
 import { writeSafe } from '@/utils/safePrint';
+import { openPontoPrintWindow, finishPontoPrint } from '@/utils/pontoPrint';
+import { gerarPontoPdf, baixarPontoPdf } from '@/utils/pontoPdf';
+import { toast } from 'sonner';
 import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Printer } from 'lucide-react';
+import { Printer, Download } from 'lucide-react';
 import { type PontoIdentificacao, type PontoConfig, type PontoDiaCalculado } from '@/types/ponto';
 import { type PontoResumo, minutesToHHMM } from '@/utils/pontoCalculations';
 
@@ -45,7 +48,7 @@ const PontoPrintView: React.FC<Props> = ({ identificacao, config, diasCalculados
     const content = printRef.current;
     if (!content) return;
 
-    const printWindow = window.open('', '_blank');
+    const printWindow = openPontoPrintWindow();
     if (!printWindow) return;
 
     writeSafe(printWindow.document, `
@@ -86,8 +89,7 @@ const PontoPrintView: React.FC<Props> = ({ identificacao, config, diasCalculados
       <body>${content.innerHTML}
       </body></html>
     `);
-    printWindow.document.close();
-    printWindow.print();
+    finishPontoPrint(printWindow);
   };
 
   const saldoClass = (v: number) => v > 0 ? 'positive' : v < 0 ? 'negative' : '';
@@ -101,6 +103,16 @@ const PontoPrintView: React.FC<Props> = ({ identificacao, config, diasCalculados
   return (
     <div>
       <div className="flex items-center gap-4 mb-4">
+        <Button onClick={() => {
+          try {
+            baixarPontoPdf(gerarPontoPdf(identificacao, config, diasCalculados, resumo, exibirIntrajornada), identificacao);
+          } catch (error) {
+            console.error('Falha ao gerar PDF do ponto', error);
+            toast.error('Não foi possível gerar o PDF. Seus horários foram preservados; tente novamente.');
+          }
+        }}>
+          <Download className="w-4 h-4 mr-2" /> Baixar PDF
+        </Button>
         <Button onClick={handlePrint}>
           <Printer className="w-4 h-4 mr-2" /> Imprimir / PDF
         </Button>
@@ -113,6 +125,8 @@ const PontoPrintView: React.FC<Props> = ({ identificacao, config, diasCalculados
           <Label htmlFor="exibirIntrajornada" className="text-sm cursor-pointer">Exibir Int. Devido</Label>
         </div>
       </div>
+
+      <p className="text-xs text-muted-foreground mb-4">No MacBook, use Baixar PDF e abra o arquivo para imprimir. Imprimir / PDF abre a impressão do navegador.</p>
 
       <div ref={printRef} className="hidden">
         <div className="header">

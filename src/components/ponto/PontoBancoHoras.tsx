@@ -1,4 +1,5 @@
 import { writeSafe } from '@/utils/safePrint';
+import { openPontoPrintWindow, finishPontoPrint } from '@/utils/pontoPrint';
 import React, { useState, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -205,11 +206,10 @@ const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, emprega
   };
 
   const openPrint = (html: string) => {
-    const printWindow = window.open('', '_blank');
+    const printWindow = openPontoPrintWindow();
     if (!printWindow) return;
     writeSafe(printWindow.document, html);
-    printWindow.document.close();
-    printWindow.print();
+    finishPontoPrint(printWindow);
   };
 
   const handlePrintPonto = (snapshot: PontoSnapshot) => {
@@ -257,7 +257,7 @@ const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, emprega
   const handlePrintReport = () => {
     const content = reportRef.current;
     if (!content) return;
-    const printWindow = window.open('', '_blank');
+    const printWindow = openPontoPrintWindow();
     if (!printWindow) return;
     writeSafe(printWindow.document, `<!DOCTYPE html><html><head><title>Relatório Banco de Horas</title>
       <style>
@@ -278,8 +278,7 @@ const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, emprega
         .disclaimer { margin-top: 16px; font-size: 7pt; color: #666; text-align: center; border-top: 1px solid #ccc; padding-top: 6px; }
         @media print { body { padding: 10mm; } }
       </style></head><body>${content.innerHTML}</body></html>`);
-    printWindow.document.close();
-    printWindow.print();
+    finishPontoPrint(printWindow);
   };
 
   let saldoAcumulado = 0;

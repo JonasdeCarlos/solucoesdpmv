@@ -1,4 +1,5 @@
 import { writeSafe } from '@/utils/safePrint';
+import { openPontoPrintWindow, finishPontoPrint } from '@/utils/pontoPrint';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -126,7 +127,7 @@ const PontoBlankSheet: React.FC<Props> = ({ config }) => {
       content += gerarHtmlMes(parseInt(mesSelecionado), anoNum);
     }
 
-    const printWindow = window.open('', '_blank');
+    const printWindow = openPontoPrintWindow();
     if (!printWindow) return;
 
     writeSafe(printWindow.document, `
@@ -145,8 +146,7 @@ const PontoBlankSheet: React.FC<Props> = ({ config }) => {
       <body>${content}</body>
       </html>
     `);
-    printWindow.document.close();
-    printWindow.print();
+    finishPontoPrint(printWindow);
   };
 
   return (
