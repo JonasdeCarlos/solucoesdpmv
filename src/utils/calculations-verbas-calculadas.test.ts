@@ -102,3 +102,16 @@ describe('Verbas adicionais calculadas da rescisão', () => {
     expect(texto).toContain('19 dias, igual ou superior a 15');
   });
 });
+
+describe('Memória de verba ajustada à mão na tabela', () => {
+  it('mostra a conta original e avisa do ajuste, sem conta falsa', () => {
+    const s1 = step1(3000);
+    const s2 = step2({ meses13Proporcional: 3 });
+    const verbas = calcularVerbas(s1, s2).map((v) => (v.id === '13_proporcional' ? { ...v, valor: 900 } : v));
+    const linha = montarDadosRescisao(s1, s2, step3, verbas).verbas.find((v) => v.descricao === '13º salário proporcional');
+    const txt = (t?: string) => (t || '').replace(/\u00a0/g, ' ');
+    expect(linha?.valor).toBe(900);
+    expect(txt(linha?.memoria?.calculo)).toBe('R$ 3.000,00 × 3/12 = R$ 750,00');
+    expect(txt(linha?.memoria?.observacao)).toContain('Valor ajustado manualmente: R$ 900,00.');
+  });
+});

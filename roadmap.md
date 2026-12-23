@@ -1,5 +1,6 @@
 # Calculadora de Rescisão — verbas calculadas
 - [x] Refazer verbas adicionais calculadas pela base atual em um único cálculo (tela, termo e memória), com cadeia de FGTS, totais e extenso; aviso de verba manual; trava antes do PDF; referência em horas e minutos; texto das férias sem "≥". Testes A–E e mais três passaram (28 no total da rescisão); troca de salário, trava, lista de divergências, recálculo e PDF conferidos com rede simulada.
+- [x] Mesma regra nas demais telas: Recibo Avulso bloqueia emissão com verba calculada desatualizada (três testes; tela não conferida) e a memória em PDF avisa valor ajustado à mão em vez de conta falsa. Férias, Custo Mensal, Encargos e 13º já recalculam a cada alteração.
 - [ ] Recalcular as rescisões finalizadas com divergência — decisão de quem fez o cálculo, em cada computador (o histórico fica no navegador).
 
 # Bases habituais na rescisão

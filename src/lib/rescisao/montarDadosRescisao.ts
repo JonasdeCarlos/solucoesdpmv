@@ -1,4 +1,4 @@
-import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, type MotivoRescisao as MotivoCalc, getBaseCalculo, getBaseFgtsMesRescisao, MOTIVO_LABELS, DIVISOR_DIAS, DIVISOR_HORAS, referenciaLinha } from '@/utils/calculations';
+import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, type MotivoRescisao as MotivoCalc, getBaseCalculo, getBaseFgtsMesRescisao, MOTIVO_LABELS, DIVISOR_DIAS, DIVISOR_HORAS, referenciaLinha, calcularVerbas } from '@/utils/calculations';
 import { calcularFgtsDetalhado } from '@/utils/fgtsDetail';
 import { detalharPeriodosFerias } from '@/utils/feriasPeriodos';
 import { formatCurrency } from '@/utils/formatters';
@@ -123,8 +123,20 @@ export function montarDadosRescisao(
   const idsComBase = new Set(['13_proporcional', 'ferias_proporcionais', 'ferias_vencidas',
     'aviso_previo_indenizado', 'dias_indenizados_ano', 'reflexo_aviso_13', 'reflexo_aviso_ferias', 'desconto_aviso']);
   const composicao = descreverBaseComMedias(step1);
+  // Verbas cuja conta é escrita com os dados dos passos 1 e 2: se o valor foi
+  // ajustado à mão na tabela, a memória mostra a conta original e avisa do ajuste.
+  const idsComConta = new Set([...idsComBase, 'saldo_salario']);
+  const originais = new Map(calcularVerbas(step1, step2).map((o) => [o.id, o.valor]));
+  const ajustadaManualmente = (v: VerbaRescisoria) => {
+    const original = originais.get(v.id);
+    return idsComConta.has(v.id) && original !== undefined && Math.round(Math.abs(original - v.valor) * 100) > 1 ? original : undefined;
+  };
   const memoria = (v: VerbaRescisoria): Verba['memoria'] => {
-    let m = memoriaOriginal(v);
+    const original = ajustadaManualmente(v);
+    let m = memoriaOriginal(original === undefined ? v : { ...v, valor: original });
+    if (original !== undefined) {
+      m = { ...m, observacao: [`Valor ajustado manualmente: ${brl(v.valor)}.`, m?.observacao].filter(Boolean).join('\n') };
+    }
     const match = v.id.match(/^outros_(creditos|descontos)_(\d+)$/);
     const extra = match ? (match[1] === 'creditos' ? step2.outrosCreditos : step2.outrosDescontos)[Number(match[2])] : undefined;
     const tipo = extra?.tipoCalculo;

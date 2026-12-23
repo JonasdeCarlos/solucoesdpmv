@@ -18,7 +18,7 @@ import VerbasPage from '@/pages/VerbasPage';
 import {
   type ReciboData, type ReciboLinha,
   createEmptyReciboData, createEmptyLinha,
-  calcularValorLinha, calcularTotaisRecibo,
+  calcularValorLinha, calcularTotaisRecibo, conferirLinhasRecibo,
 } from '@/types/recibo';
 import { generateReciboPDF, generateReciboTexto, referentePadrao } from '@/utils/reciboGenerator';
 import { formatCurrency, formatCurrencyInput, parseCurrencyToNumber } from '@/utils/formatters';
@@ -310,8 +310,22 @@ const ReciboPage = () => {
     toast({ title: 'Valores calculados!' });
   };
 
+  // Trava: verba calculada com valor diferente do que salário, quantidade e percentual atuais produzem.
+  const valoresConferidos = (): boolean => {
+    const divergencias = conferirLinhasRecibo(recibo);
+    if (divergencias.length === 0) return true;
+    const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    toast({
+      title: 'Emissão bloqueada: verba calculada com valor desatualizado',
+      description: `${divergencias.map((d) => `${d.descricao}: está ${brl(d.atual)}, a conta dá ${brl(d.recalculado)}`).join('; ')}. Clique em "Calcular Valores" ou mude a verba para Manual.`,
+      variant: 'destructive',
+    });
+    return false;
+  };
+
   // Lote de recibos
   const handleIncluirNoLote = async () => {
+    if (!valoresConferidos()) return;
     if (!recibo.recebedorNome.trim()) {
       toast({ title: 'Informe o nome do recebedor antes de incluir', variant: 'destructive' });
       return;
@@ -342,12 +356,14 @@ const ReciboPage = () => {
       toast({ title: 'Nome do recebedor é obrigatório', variant: 'destructive' });
       return;
     }
+    if (!valoresConferidos()) return;
     if (!(await handleSalvarRecibo())) return;
     generateReciboPDF(recibo);
     toast({ title: 'PDF gerado!' });
   };
 
   const handleCopiarTexto = () => {
+    if (!valoresConferidos()) return;
     const texto = generateReciboTexto(recibo);
     navigator.clipboard.writeText(texto);
     toast({ title: 'Texto copiado!' });

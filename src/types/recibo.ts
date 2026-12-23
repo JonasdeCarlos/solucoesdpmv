@@ -112,6 +112,31 @@ export function calcularValorLinha(
   }
 }
 
+/**
+ * Refaz a conta das verbas calculadas do recibo e devolve as que estão
+ * com valor diferente (acima de R$ 0,01) do que os parâmetros atuais produzem.
+ */
+export function conferirLinhasRecibo(recibo: ReciboData): { descricao: string; atual: number; recalculado: number }[] {
+  const divergencias: { descricao: string; atual: number; recalculado: number }[] = [];
+  const refeitas = new Map<string, number>();
+  recibo.linhas.forEach((l) => {
+    if (l.tipoCalculo === 'manual' || l.isDSR) return;
+    const recalculado = calcularValorLinha(l, recibo.salarioBase, recibo.jornadaMensal, recibo.divisorDiario, !!recibo.horista);
+    refeitas.set(l.id, recalculado);
+    if (Math.round(Math.abs(recalculado - l.valor) * 100) > 1) {
+      divergencias.push({ descricao: l.descricao || 'Verba', atual: l.valor, recalculado });
+    }
+  });
+  recibo.linhas.forEach((l) => {
+    if (!l.isDSR || !l.dsrParentId || !refeitas.has(l.dsrParentId) || recibo.diasUteis <= 0) return;
+    const recalculado = round2((refeitas.get(l.dsrParentId)! / recibo.diasUteis) * recibo.diasNaoUteis);
+    if (Math.round(Math.abs(recalculado - l.valor) * 100) > 1) {
+      divergencias.push({ descricao: l.descricao || 'DSR', atual: l.valor, recalculado });
+    }
+  });
+  return divergencias;
+}
+
 export function calcularTotaisRecibo(linhas: ReciboLinha[], calcularFGTS: boolean, aliquotaFGTS: number) {
   const proventos = linhas.filter((l) => l.pd === 'P').reduce((s, l) => s + l.valor, 0);
   const descontos = linhas.filter((l) => l.pd === 'D').reduce((s, l) => s + l.valor, 0);
