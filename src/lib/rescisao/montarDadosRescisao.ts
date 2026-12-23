@@ -1,4 +1,4 @@
-import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, type MotivoRescisao as MotivoCalc, getBaseCalculo, getBaseFgtsMesRescisao, MOTIVO_LABELS } from '@/utils/calculations';
+import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, type MotivoRescisao as MotivoCalc, getBaseCalculo, getBaseFgtsMesRescisao, MOTIVO_LABELS, DIVISOR_DIAS, DIVISOR_HORAS, referenciaLinha } from '@/utils/calculations';
 import { calcularFgtsDetalhado } from '@/utils/fgtsDetail';
 import { detalharPeriodosFerias } from '@/utils/feriasPeriodos';
 import { formatCurrency } from '@/utils/formatters';
@@ -108,7 +108,7 @@ export function montarDadosRescisao(
         return { formula: '8% × (aviso indenizado + dias por ano + reflexo no 13º)', calculo: `8% × ${brl(base)} = ${brl(v.valor)}`, observacao: 'Férias indenizadas e 1/3 não integram a base.' };
       }
       case 'fgts_outros_creditos': {
-        const base = (step2.outrosCreditos || []).filter((c) => c.incideFGTS && c.valor > 0).reduce((a, c) => a + c.valor, 0);
+        const base = (step2.outrosCreditos || []).reduce((a, c, i) => (c.incideFGTS ? a + valor(`outros_creditos_${i}`) : a), 0);
         return { formula: '8% × verbas adicionais com FGTS', calculo: `8% × ${brl(base)} = ${brl(v.valor)}` };
       }
       case 'multa_fgts': {
@@ -130,7 +130,7 @@ export function montarDadosRescisao(
     const tipo = extra?.tipoCalculo;
     const usaBaseExtra = tipo && tipo !== 'manual' && !extra?.isDSR;
     if (usaBaseExtra) {
-      const divisor = tipo === 'dias' ? 30 : 220;
+      const divisor = tipo === 'dias' ? DIVISOR_DIAS : DIVISOR_HORAS;
       const adicional = extra.adicionalPercent ?? (tipo === 'hora_extra' ? 50 : 20);
       const fator = tipo === 'hora_extra' ? ` × (1 + ${adicional}%)` : tipo === 'adicional_noturno' ? ` × ${adicional}%` : '';
       m = { formula: `Base com médias ÷ ${divisor} × quantidade${fator}`,
@@ -142,9 +142,17 @@ export function montarDadosRescisao(
     return { ...m, observacao: ['Composição da base de cálculo:', ...composicao, m?.observacao].filter(Boolean).join('\n') };
   };
 
+  const referencia = (v: VerbaRescisoria): string | undefined => {
+    if (v.referencia && v.referencia !== '-') return v.referencia;
+    const match = v.id.match(/^outros_(creditos|descontos)_(\d+)$/);
+    const extra = match ? (match[1] === 'creditos' ? step2.outrosCreditos : step2.outrosDescontos)[Number(match[2])] : undefined;
+    const ref = extra ? referenciaLinha(extra) : v.referencia;
+    return ref || undefined;
+  };
+
   const lista: Verba[] = ativas.map((v) => ({
     descricao: v.verba,
-    referencia: v.referencia || undefined,
+    referencia: referencia(v),
     valor: Math.abs(v.valor),
     natureza: v.tipo === 'debito' ? 'desconto' : 'provento',
     memoria: memoria(v),

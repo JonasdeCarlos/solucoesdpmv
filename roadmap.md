@@ -1,3 +1,7 @@
+# Calculadora de Rescisão — verbas calculadas
+- [x] Refazer verbas adicionais calculadas pela base atual em um único cálculo (tela, termo e memória), com cadeia de FGTS, totais e extenso; aviso de verba manual; trava antes do PDF; referência em horas e minutos; texto das férias sem "≥". Testes A–E e mais três passaram (28 no total da rescisão); troca de salário, trava, lista de divergências, recálculo e PDF conferidos com rede simulada.
+- [ ] Recalcular as rescisões finalizadas com divergência — decisão de quem fez o cálculo, em cada computador (o histórico fica no navegador).
+
 # Bases habituais na rescisão
 - [x] Discriminar salário e médias na base dos adicionais/reflexos em texto e PDF, sem alterar cálculos. Cópia, emissão e recarregamento conferidos com rede simulada; páginas da memória inspecionadas sem cortes ou sobreposições. Histórico reutiliza a mesma emissão; capa do montador e demonstrativo de valores não calculam bases. Nenhum documento já emitido alterado.
 - [x] Corrigir o FGTS mensal que incluía médias não pagas no saldo e alinhar texto/PDF; conferir o PDF enviado (Dez/2026: base R$ 1.173,33, FGTS do período R$ 155,30, adicionais R$ 22,02). Vinte testes passaram; cálculo, edição, recálculo, recarregamento e PDF conferidos com rede simulada. Quadro corrigido inspecionado sem cortes ou sobreposições; nenhum cálculo real alterado.

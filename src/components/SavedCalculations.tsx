@@ -8,7 +8,9 @@ import {
   HISTORY_KEY,
   type SavedCalculation,
   loadHistory,
+  calculoFinalizado,
 } from '@/utils/calcHistory';
+import { conferirVerbasCalculadas, type DivergenciaVerba } from '@/utils/calculations';
 
 interface Props {
   currentId: string | null;
@@ -39,12 +41,27 @@ const SavedCalculations = ({ currentId, onLoad, onNew }: Props) => {
     toast.success('Cálculo removido do histórico');
   };
 
+  const divergenciasPorId = new Map<string, DivergenciaVerba[]>();
+  items.forEach((item) => {
+    try {
+      divergenciasPorId.set(item.id, conferirVerbasCalculadas(item.verbas || [], item.step1, item.step2));
+    } catch {
+      divergenciasPorId.set(item.id, []);
+    }
+  });
+  const comDivergencia = items.filter((i) => (divergenciasPorId.get(i.id) || []).length > 0).length;
+
   return (
     <Card className="mb-4">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Save className="h-4 w-4" />
           Cálculos salvos ({items.length})
+          {comDivergencia > 0 && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+              {comDivergencia} com divergência
+            </span>
+          )}
         </CardTitle>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={onNew}>
@@ -85,7 +102,14 @@ const SavedCalculations = ({ currentId, onLoad, onNew }: Props) => {
                         <p className="text-xs text-muted-foreground">
                           Total {formatCurrency(item.total)} •{' '}
                           {new Date(item.updatedAt).toLocaleString('pt-BR')}
+                          {calculoFinalizado(item) ? ' • finalizado' : ''}
                         </p>
+                        {(divergenciasPorId.get(item.id) || []).map((d) => (
+                          <p key={d.id} className="text-xs text-amber-800">
+                            Divergência em {d.descricao}: atual {formatCurrency(d.atual)} · recalculado {formatCurrency(d.recalculado)} · diferença {formatCurrency(d.diferenca)}
+                            {calculoFinalizado(item) ? ' (não alterado)' : ' (atualiza ao abrir)'}
+                          </p>
+                        ))}
                       </div>
                       <Button
                         size="sm"

@@ -110,6 +110,90 @@ export interface LinhaExtra {
   incideFGTS?: boolean;
 }
 
+/** Divisor mensal usado nas verbas por hora. */
+export const DIVISOR_HORAS = 220;
+/** Divisor mensal usado nas verbas por dia. */
+export const DIVISOR_DIAS = 30;
+
+/** Verba com valor derivado de base, divisor, quantidade e percentual (não digitado). */
+export function linhaEhCalculada(linha: LinhaExtra): boolean {
+  return !!linha.tipoCalculo && linha.tipoCalculo !== 'manual' && !linha.isDSR;
+}
+
+/** Verba com valor digitado pelo usuário; nunca é recalculada. */
+export function linhaEhManual(linha: LinhaExtra): boolean {
+  return !linha.isDSR && !linhaEhCalculada(linha);
+}
+
+export function temVerbaManual(step2: Step2Data): boolean {
+  return [...(step2.outrosCreditos || []), ...(step2.outrosDescontos || [])]
+    .some((l) => linhaEhManual(l) && (l.valor || 0) > 0);
+}
+
+/**
+ * Único cálculo das verbas adicionais: sempre a partir da base atual,
+ * do divisor, da quantidade e do percentual. Linhas manuais mantêm o valor digitado.
+ */
+export function calcularValorLinha(linha: LinhaExtra, base: number): number {
+  if (!linhaEhCalculada(linha)) return linha.valor || 0;
+  const qtd = linha.quantidade || 0;
+  const b = base || 0;
+  switch (linha.tipoCalculo) {
+    case 'dias':
+      return round2((b / DIVISOR_DIAS) * qtd);
+    case 'horas':
+      return round2((b / DIVISOR_HORAS) * qtd);
+    case 'hora_extra':
+      return round2((b / DIVISOR_HORAS) * qtd * (1 + (linha.adicionalPercent ?? 50) / 100));
+    case 'adicional_noturno':
+      return round2((b / DIVISOR_HORAS) * qtd * ((linha.adicionalPercent ?? 20) / 100));
+    default:
+      return linha.valor || 0;
+  }
+}
+
+/** Refaz os valores das linhas calculadas e, em seguida, dos DSRs que dependem delas. */
+export function resolverLinhas(linhas: LinhaExtra[], base: number): LinhaExtra[] {
+  const calculadas = (linhas || []).map((l) => {
+    if (!linhaEhCalculada(l)) return l;
+    const valor = calcularValorLinha(l, base);
+    return valor === l.valor ? l : { ...l, valor };
+  });
+  return calculadas.map((l) => {
+    if (!l.isDSR || !l.dsrParentId) return l;
+    const pai = calculadas.find((p) => p.id === l.dsrParentId);
+    if (!pai) return l;
+    const du = pai.diasUteis || 0;
+    const dnu = pai.diasNaoUteis || 0;
+    const valor = du > 0 ? round2((pai.valor / du) * dnu) : 0;
+    return valor === l.valor ? l : { ...l, valor };
+  });
+}
+
+/** Passo 2 com todas as verbas calculadas refeitas pela base atual. Devolve o mesmo objeto se nada mudou. */
+export function resolverStep2(step1: Step1Data, step2: Step2Data): Step2Data {
+  const base = getBaseCalculo(step1);
+  const outrosCreditos = resolverLinhas(step2.outrosCreditos || [], base);
+  const outrosDescontos = resolverLinhas(step2.outrosDescontos || [], base);
+  const igual = (a: LinhaExtra[], b: LinhaExtra[]) => a.length === b.length && a.every((l, i) => l === b[i]);
+  if (igual(outrosCreditos, step2.outrosCreditos || []) && igual(outrosDescontos, step2.outrosDescontos || [])) return step2;
+  return { ...step2, outrosCreditos, outrosDescontos };
+}
+
+/** 58,97 -> "58:58 h"; 74,20 -> "74:12 h". Apenas exibição: o cálculo usa a quantidade decimal. */
+export function formatarHorasReferencia(quantidade: number): string {
+  const totalMin = Math.round((quantidade || 0) * 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `${h}:${String(m).padStart(2, '0')} h`;
+}
+
+/** Coluna REFERÊNCIA das verbas adicionais. */
+export function referenciaLinha(linha: LinhaExtra): string {
+  const porHora = linha.tipoCalculo === 'horas' || linha.tipoCalculo === 'hora_extra' || linha.tipoCalculo === 'adicional_noturno';
+  return porHora && !linha.isDSR ? formatarHorasReferencia(linha.quantidade || 0) : '-';
+}
+
 export interface VerbaRescisoria {
   id: string;
   verba: string;
@@ -138,7 +222,9 @@ export interface Step3Data {
   dataAssinatura: string;
 }
 
-export function calcularVerbas(step1: Step1Data, step2: Step2Data): VerbaRescisoria[] {
+export function calcularVerbas(step1: Step1Data, step2Informado: Step2Data): VerbaRescisoria[] {
+  // Verbas adicionais calculadas são sempre refeitas pela base atual (nunca valor congelado).
+  const step2 = resolverStep2(step1, step2Informado);
   const verbas: VerbaRescisoria[] = [];
   const sal = getBaseCalculo(step1);
 
@@ -447,7 +533,7 @@ export function calcularVerbas(step1: Step1Data, step2: Step2Data): VerbaResciso
         verbas.push({
           id: `outros_creditos_${idx}`,
           verba: c.descricao || 'Outros créditos',
-          referencia: '-',
+          referencia: referenciaLinha(c),
           valor: round2(c.valor),
           tipo: 'credito',
         });
@@ -462,7 +548,7 @@ export function calcularVerbas(step1: Step1Data, step2: Step2Data): VerbaResciso
         verbas.push({
           id: `outros_descontos_${idx}`,
           verba: d.descricao || 'Outros descontos',
-          referencia: '-',
+          referencia: referenciaLinha(d),
           valor: round2(d.valor),
           tipo: 'debito',
         });
@@ -577,6 +663,69 @@ export function recalcDependents(
   }
 
   return next;
+}
+
+export interface DivergenciaVerba {
+  id: string;
+  descricao: string;
+  atual: number;
+  recalculado: number;
+  diferenca: number;
+}
+
+const linhasComId = (step2: Step2Data) => [
+  ...(step2.outrosCreditos || []).map((linha, i) => ({ linha, id: `outros_creditos_${i}` })),
+  ...(step2.outrosDescontos || []).map((linha, i) => ({ linha, id: `outros_descontos_${i}` })),
+];
+
+/**
+ * Refaz a conta de cada verba calculada e compara com o valor exibido.
+ * Divergência acima de R$ 0,01 é devolvida; verbas manuais ou excluídas são ignoradas.
+ */
+export function conferirVerbasCalculadas(
+  verbas: VerbaRescisoria[],
+  step1: Step1Data,
+  step2: Step2Data,
+): DivergenciaVerba[] {
+  const original = linhasComId(step2);
+  const refeito = linhasComId(resolverStep2(step1, step2));
+  const divergencias: DivergenciaVerba[] = [];
+  refeito.forEach(({ linha, id }, i) => {
+    const derivada = linhaEhCalculada(linha) || (linha.isDSR && !!linha.dsrParentId && linhaEhCalculada(
+      [...(step2.outrosCreditos || []), ...(step2.outrosDescontos || [])].find((p) => p.id === linha.dsrParentId) || { descricao: '', valor: 0 },
+    ));
+    if (!derivada) return;
+    const verba = verbas.find((v) => v.id === id);
+    if (!verba || verba.valor === 0) return;
+    const diferenca = round2(linha.valor - verba.valor);
+    if (Math.round(Math.abs(diferenca) * 100) > 1) {
+      divergencias.push({ id, descricao: verba.verba || original[i].linha.descricao, atual: verba.valor, recalculado: linha.valor, diferenca });
+    }
+  });
+  return divergencias;
+}
+
+/**
+ * Atualiza apenas as verbas calculadas e refaz a cadeia (FGTS sobre verbas adicionais,
+ * multa, totais), preservando os demais ajustes feitos na tabela.
+ */
+export function atualizarVerbasCalculadas(
+  verbas: VerbaRescisoria[],
+  step1: Step1Data,
+  step2: Step2Data,
+): { step2: Step2Data; verbas: VerbaRescisoria[]; alteradas: DivergenciaVerba[] } {
+  const alteradas = conferirVerbasCalculadas(verbas, step1, step2);
+  const novoStep2 = resolverStep2(step1, step2);
+  if (alteradas.length === 0) return { step2: novoStep2, verbas, alteradas };
+  const porId = new Map(linhasComId(novoStep2).map(({ linha, id }) => [id, linha]));
+  const ajustadas = verbas.map((v) => {
+    const alterada = alteradas.find((d) => d.id === v.id);
+    if (!alterada) return v;
+    const linha = porId.get(v.id);
+    const referencia = linha && (!v.referencia || v.referencia === '-') ? referenciaLinha(linha) : v.referencia;
+    return { ...v, valor: alterada.recalculado, referencia };
+  });
+  return { step2: novoStep2, verbas: recalcDependents(ajustadas, step1, novoStep2), alteradas };
 }
 
 function round2(n: number): number {

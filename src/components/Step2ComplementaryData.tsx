@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ArrowLeft, Calculator, Plus, Trash2 } from 'lucide-react';
-import { type Step1Data, type Step2Data, type LinhaExtra, type TipoCalculoLinha, getBaseCalculo } from '@/utils/calculations';
+import { type Step1Data, type Step2Data, type LinhaExtra, type TipoCalculoLinha, getBaseCalculo, calcularValorLinha, resolverStep2 } from '@/utils/calculations';
 import { diffMonths } from '@/utils/formatters';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useVerbas } from '@/hooks/useVerbas';
@@ -25,27 +25,15 @@ const Step2ComplementaryData = ({ step1, data, onChange, onBack, onCalculate }: 
 
   const { verbas: verbasDB } = useVerbas();
 
-  const calcLinhaValor = (linha: LinhaExtra): number => {
-    const sal = getBaseCalculo(step1) || 0;
-    const qtd = linha.quantidade || 0;
-    if (sal <= 0 || !linha.tipoCalculo || linha.tipoCalculo === 'manual') return linha.valor || 0;
-    switch (linha.tipoCalculo) {
-      case 'dias':
-        return Math.round((sal / 30) * qtd * 100) / 100;
-      case 'horas':
-        return Math.round((sal / 220) * qtd * 100) / 100;
-      case 'hora_extra': {
-        const ad = (linha.adicionalPercent ?? 50) / 100;
-        return Math.round((sal / 220) * qtd * (1 + ad) * 100) / 100;
-      }
-      case 'adicional_noturno': {
-        const ad = (linha.adicionalPercent ?? 20) / 100;
-        return Math.round((sal / 220) * qtd * ad * 100) / 100;
-      }
-      default:
-        return linha.valor || 0;
-    }
-  };
+  // Valor das verbas calculadas vem sempre do cálculo único, pela base atual.
+  const calcLinhaValor = (linha: LinhaExtra): number => calcularValorLinha(linha, getBaseCalculo(step1) || 0);
+
+  // Se o salário ou as médias mudaram depois do lançamento, refaz as verbas calculadas.
+  useEffect(() => {
+    const atual = resolverStep2(step1, data);
+    if (atual !== data) onChange(atual);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step1, data]);
 
   const handleAddVerbaFromDB = (verbaId: string) => {
     const v = verbasDB.find((vb) => vb.id === verbaId);

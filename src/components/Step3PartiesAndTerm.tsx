@@ -6,11 +6,11 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { ArrowLeft, FileText, Copy, Download, Calculator, RefreshCw } from 'lucide-react';
+import { ArrowLeft, FileText, Copy, Download, Calculator, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Check, ChevronsUpDown, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useClientes } from '@/hooks/useClientes';
-import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, calcularTotal, calcularVerbas, getBaseCalculo, getBaseFgtsMesRescisao, recalcDependents, MOTIVO_TERMO_TITULO, MOTIVO_TERMO_CORPO, MOTIVO_LABELS } from '@/utils/calculations';
+import { type Step1Data, type Step2Data, type Step3Data, type VerbaRescisoria, calcularTotal, calcularVerbas, conferirVerbasCalculadas, getBaseCalculo, getBaseFgtsMesRescisao, recalcDependents, MOTIVO_TERMO_TITULO, MOTIVO_TERMO_CORPO, MOTIVO_LABELS } from '@/utils/calculations';
 import { calcularFgtsDetalhado } from '@/utils/fgtsDetail';
 import { formatCurrency, formatDate } from '@/utils/formatters';
 import { detalharPeriodosFerias } from '@/utils/feriasPeriodos';
@@ -33,9 +33,13 @@ interface Step3Props {
   onVerbaUpdate: (verbas: VerbaRescisoria[]) => void;
   onBack: () => void;
   onSave?: () => void;
+  /** Rescisão refeita a partir dos passos 1 e 2. */
+  onRecalcular?: () => void;
+  /** Termo em PDF gerado. */
+  onTermoGerado?: () => void;
 }
 
-const Step3PartiesAndTerm = ({ step1, step2, verbas, data, onChange, onVerbaUpdate, onBack, onSave }: Step3Props) => {
+const Step3PartiesAndTerm = ({ step1, step2, verbas, data, onChange, onVerbaUpdate, onBack, onSave, onRecalcular, onTermoGerado }: Step3Props) => {
   const { clientes } = useClientes();
   const [clienteOpen, setClienteOpen] = useState(false);
   const { data: motivosRows } = useMotivosRescisao();
@@ -72,7 +76,16 @@ const Step3PartiesAndTerm = ({ step1, step2, verbas, data, onChange, onVerbaUpda
   const handleRecalcular = () => {
     const novas = calcularVerbas(step1, step2);
     onVerbaUpdate(novas);
+    onRecalcular?.();
     toast.success('Rescisão recalculada com os dados originais.');
+  };
+
+  // Trava: cada verba calculada é refeita e comparada com o valor exibido.
+  const divergencias = conferirVerbasCalculadas(verbas, step1, step2);
+  const liberado = (): boolean => {
+    if (divergencias.length === 0) return true;
+    toast.error(`Geração bloqueada: ${divergencias.map((d) => `${d.descricao} está ${formatCurrency(d.atual)}, a conta dá ${formatCurrency(d.recalculado)}`).join('; ')}. Use "Recalcular rescisão".`);
+    return false;
   };
 
   const handleVerbaUpdate = (updated: VerbaRescisoria[]) => {
@@ -137,6 +150,7 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
   };
 
   const handleCopy = () => {
+    if (!liberado()) return;
     navigator.clipboard.writeText(generateTermText());
     toast.success('Termo copiado para a área de transferência!');
   };
@@ -149,16 +163,21 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
   };
 
   const handleDownloadTerm = () => {
+    if (!liberado()) return;
     baixarTermo(false);
+    onTermoGerado?.();
     toast.success('Termo PDF gerado!');
   };
 
   const handleDownloadTermoEMemoria = () => {
+    if (!liberado()) return;
     baixarTermo(true);
+    onTermoGerado?.();
     toast.success('Termo + Memória de Cálculo gerados em um único PDF!');
   };
 
   const handleDownloadDemo = () => {
+    if (!liberado()) return;
     generateDemonstrativoPDF(verbas);
     toast.success('Demonstrativo PDF gerado!');
   };
@@ -376,7 +395,9 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
 
     // FGTS sobre verbas adicionais (outros créditos marcados com incidência)
     if (step1.calculaFGTS && verbaAtiva('fgts_outros_creditos')) {
-      const creditosFgts = (step2.outrosCreditos || []).filter((c) => c.incideFGTS && c.valor > 0);
+      const creditosFgts = (step2.outrosCreditos || [])
+        .map((c, i) => ({ ...c, valor: verbaAtiva(`outros_creditos_${i}`) ? valorVerba(`outros_creditos_${i}`) : 0 }))
+        .filter((c) => c.incideFGTS && c.valor > 0);
       const baseOutros = creditosFgts.reduce((acc, c) => acc + c.valor, 0);
       const fgtsOutros = valorVerba('fgts_outros_creditos');
       lines.push('');
@@ -417,17 +438,17 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
       if (memoria?.observacao) lines.push(`   ${memoria.observacao}`);
     };
     step2.outrosCreditos.forEach((c, idx) => {
-      if (c.valor > 0 && verbaAtiva(`outros_creditos_${idx}`)) {
+      if (verbaAtiva(`outros_creditos_${idx}`)) {
         lines.push('');
-        lines.push(`${itemNum}) ${(c.descricao || 'OUTROS CRÉDITOS').toUpperCase()}: ${formatCurrency(c.valor)}`);
+        lines.push(`${itemNum}) ${(c.descricao || 'OUTROS CRÉDITOS').toUpperCase()}: ${formatCurrency(valorVerba(`outros_creditos_${idx}`))}`);
         explicarExtra(`outros_creditos_${idx}`);
         itemNum++;
       }
     });
     step2.outrosDescontos.forEach((d, idx) => {
-      if (d.valor > 0 && verbaAtiva(`outros_descontos_${idx}`)) {
+      if (verbaAtiva(`outros_descontos_${idx}`)) {
         lines.push('');
-        lines.push(`${itemNum}) ${(d.descricao || 'OUTROS DESCONTOS').toUpperCase()} (DÉBITO): -${formatCurrency(d.valor)}`);
+        lines.push(`${itemNum}) ${(d.descricao || 'OUTROS DESCONTOS').toUpperCase()} (DÉBITO): -${formatCurrency(valorVerba(`outros_descontos_${idx}`))}`);
         explicarExtra(`outros_descontos_${idx}`);
         itemNum++;
       }
@@ -445,6 +466,7 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
 
 
   const handleCopyMemoria = () => {
+    if (!liberado()) return;
     navigator.clipboard.writeText(generateMemoriaCalculo());
     toast.success('Memória de cálculo copiada!');
   };
@@ -472,6 +494,21 @@ ${data.empregadoNome || '[NOME DO EMPREGADO]'}`;
           </div>
         </CardHeader>
         <CardContent>
+          {divergencias.length > 0 && (
+            <div role="alert" className="mb-3 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm">
+              <p className="flex items-center gap-2 font-semibold text-destructive">
+                <AlertTriangle className="h-4 w-4" /> Verba calculada com valor diferente da conta — geração do PDF bloqueada
+              </p>
+              <ul className="mt-2 space-y-1">
+                {divergencias.map((d) => (
+                  <li key={d.id}>
+                    <strong>{d.descricao}</strong>: valor atual {formatCurrency(d.atual)} · recalculado {formatCurrency(d.recalculado)} · diferença {formatCurrency(d.diferenca)}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-muted-foreground">Clique em "Recalcular rescisão" para atualizar a verba, o FGTS, os totais e o valor por extenso.</p>
+            </div>
+          )}
           <ResultsTable verbas={verbas} editable onUpdate={handleVerbaUpdate} />
           <p className="text-xs text-muted-foreground mt-2">
             Ao editar uma linha, os reflexos dependentes (1/3 férias, projeção do aviso prévio, FGTS sobre aviso e multa FGTS) e o total são atualizados automaticamente. Para refazer tudo a partir das etapas 1 e 2, use "Recalcular rescisão".

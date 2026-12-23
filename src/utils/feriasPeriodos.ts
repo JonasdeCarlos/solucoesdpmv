@@ -45,7 +45,7 @@ export function detalharPeriodosFerias(step1: Step1Data): { vencidas: string[]; 
     } else {
       const dias = differenceInCalendarDays(fim, ini) + 1;
       const avo = dias >= 15 ? '1/12' : '0/12';
-      const txt = dias >= 15 ? `${dias} dias ≥ 15` : `${dias} dias < 15, não gera avo`;
+      const txt = dias >= 15 ? `${dias} dias, igual ou superior a 15` : `${dias} dias < 15, não gera avo`;
       proporcionais.push(
         `${formatDate(ini)} a ${formatDate(fim)} - ${projecao ? 'indenizado de ' : ''}${avo}${projecao ? ' considerando projeção' : ''} (${txt})`,
       );

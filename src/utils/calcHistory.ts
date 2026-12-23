@@ -13,6 +13,26 @@ export interface SavedCalculation {
   step2: Step2Data;
   step3: Step3Data;
   verbas: VerbaRescisoria[];
+  /** 2 = verbas adicionais derivadas da base atual. Ausente = salvo antes dessa regra. */
+  motor?: number;
+  /** Momento em que o termo em PDF foi gerado. */
+  finalizadoEm?: number | null;
+}
+
+export const MOTOR_ATUAL = 2;
+
+/** Finalizado = termo já gerado ou cálculo salvo antes da regra atual; não é alterado sozinho. */
+export function calculoFinalizado(item: Pick<SavedCalculation, 'motor' | 'finalizadoEm'>): boolean {
+  return !!item.finalizadoEm || (item.motor ?? 0) < MOTOR_ATUAL;
+}
+
+export function marcarCalculo(id: string | null, patch: Pick<SavedCalculation, 'motor' | 'finalizadoEm'>) {
+  if (!id) return;
+  const items = loadHistory();
+  const idx = items.findIndex((i) => i.id === id);
+  if (idx < 0) return;
+  items[idx] = { ...items[idx], ...patch };
+  saveAll(items);
 }
 
 const reviveDates = (s1: any): Step1Data => ({
@@ -82,6 +102,7 @@ export function upsertCalculation(params: {
     total,
     createdAt: now,
     updatedAt: now,
+    motor: MOTOR_ATUAL,
     step1: params.step1,
     step2: params.step2,
     step3: params.step3,
