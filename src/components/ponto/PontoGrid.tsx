@@ -76,7 +76,7 @@ const PontoGrid: React.FC<Props> = ({ dias, diasCalculados, config, onDiaChange 
       <table className="w-full text-xs">
         <thead>
           <tr className="bg-muted/60 border-b">
-            <th className="px-2 py-2 text-left font-medium w-10">Dia</th>
+            <th className="px-2 py-2 text-left font-medium w-14">Dia</th>
             <th className="px-1 py-2 text-left font-medium w-10">DS</th>
             <th className="px-1 py-2 text-left font-medium w-24">Tipo</th>
             {labels.map((l, i) => (
@@ -96,7 +96,13 @@ const PontoGrid: React.FC<Props> = ({ dias, diasCalculados, config, onDiaChange 
         <tbody>
           {dias.map((dia, idx) => {
             const calc = diasCalculados[idx];
-            const rowBg = isWeekend(dia)
+            const avisos = [
+              ...(calc?.alertas ?? []),
+              ...(calc?.foraDeOrdem ? [`Batidas fora de ordem — considerado: ${(calc.batidasOrdenadas ?? []).filter(Boolean).join(' · ')}`] : []),
+            ];
+            const rowBg = calc?.batidaIncompleta
+              ? 'bg-amber-100 dark:bg-amber-900/30'
+              : isWeekend(dia)
               ? 'bg-muted/30'
               : dia.tipoDia === 'feriado'
               ? 'bg-yellow-50 dark:bg-yellow-900/10'
@@ -104,7 +110,22 @@ const PontoGrid: React.FC<Props> = ({ dias, diasCalculados, config, onDiaChange 
 
             return (
               <tr key={dia.dia} className={`border-b hover:bg-muted/20 ${rowBg}`}>
-                <td className="px-2 py-1 font-medium">{String(dia.dia).padStart(2, '0')}</td>
+                <td className="px-2 py-1 font-medium whitespace-nowrap">
+                  {String(dia.dia).padStart(2, '0')}
+                  {avisos.length > 0 && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex ml-1 align-middle cursor-help text-amber-700 dark:text-amber-300" role="img"
+                          aria-label={avisos.join('; ')} data-testid={`conferencia-dia-${dia.dia}`}>
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="text-xs space-y-0.5">
+                        {avisos.map(a => <p key={a}>{a}</p>)}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </td>
                 <td className="px-1 py-1 text-muted-foreground">{dia.diaSemana}</td>
                 <td className="px-1 py-1">
                   <Select

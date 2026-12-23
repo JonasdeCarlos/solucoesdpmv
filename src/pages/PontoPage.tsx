@@ -14,6 +14,7 @@ import PontoBancoHoras from '@/components/ponto/PontoBancoHoras';
 import PontoBlankSheet from '@/components/ponto/PontoBlankSheet';
 import PontoManualBulk from '@/components/ponto/PontoManualBulk';
 import PontoCalculosSalvos from '@/components/ponto/PontoCalculosSalvos';
+import PontoConferencia from '@/components/ponto/PontoConferencia';
 import {
   type PontoIdentificacao,
   type PontoConfig,
@@ -192,6 +193,8 @@ export const PontoEditor: React.FC<{ storageKey: string; restricted: boolean; us
         onDiaChange={handleDiaChange}
       />
 
+      <PontoConferencia diasCalculados={diasCalculados} />
+
       <PontoSummary resumo={resumo} />
 
       <PontoVerbasDominio restricted={restricted} storageKey={storageKey} diasCalculados={diasCalculados} identificacao={identificacao} />
@@ -217,6 +220,8 @@ export const PontoEditor: React.FC<{ storageKey: string; restricted: boolean; us
           resumo,
         }}
         onLoadSnapshot={handleLoadSnapshot}
+        isAdmin={isAdmin}
+        diasIncompletos={diasCalculados.filter(d => d.batidaIncompleta).map(d => d.dia)}
       />}
 
       <p className="text-xs text-muted-foreground text-center pb-4">

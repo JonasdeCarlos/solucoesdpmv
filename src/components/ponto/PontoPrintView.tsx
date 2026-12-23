@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Printer, Download } from 'lucide-react';
 import { type PontoIdentificacao, type PontoConfig, type PontoDiaCalculado } from '@/types/ponto';
-import { type PontoResumo, minutesToHHMM } from '@/utils/pontoCalculations';
+import { type PontoResumo, minutesToHHMM, batidasParaExibir } from '@/utils/pontoCalculations';
 
 const MARCACAO_LABELS_4 = ['Entrada', 'Saída Int.', 'Ent. Int.', 'Saída'];
 const MARCACAO_LABELS_6 = ['Entrada', 'S.Int.1', 'E.Int.1', 'S.Int.2', 'E.Int.2', 'Saída'];
@@ -200,7 +200,7 @@ const PontoPrintView: React.FC<Props> = ({ identificacao, config, diasCalculados
                 <td>{String(d.dia).padStart(2, '0')}</td>
                 <td>{d.diaSemana}</td>
                 <td className="text-left">{d.tipoDia}</td>
-                {d.marcacoes.map((m, i) => <td key={i}>{m || ''}</td>)}
+                {batidasParaExibir(d, config.colunasMarcacoes).map((m, i) => <td key={i}>{m || ''}</td>)}
                 <td>{d.horasACumprir}</td>
                 <td>{minutesToHHMM(d.trabalhoLiquido)}</td>
                 <td className={saldoClass(d.saldoMinutos)}>{minutesToHHMM(d.saldoMinutos)}</td>

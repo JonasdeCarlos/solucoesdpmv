@@ -41,6 +41,12 @@ export interface PontoDiaCalculado extends PontoDia {
   noturnoConvertido: number; // minutes
   alertaIntervalo: boolean;
   intervaloDevido: number; // minutes owed (difference when interval < minimum)
+  /** Batidas em ordem cronológica já posicionadas nas colunas; as originais ficam em `marcacoes`. */
+  batidasOrdenadas?: string[];
+  batidaIncompleta?: boolean;
+  foraDeOrdem?: boolean;
+  /** Alertas de conferência que não bloqueiam o cálculo. */
+  alertas?: string[];
 }
 
 export interface PontoIdentificacao {

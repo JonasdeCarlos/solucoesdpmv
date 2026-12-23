@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { BookOpen, Printer, Trash2, Plus, Building2, User, Loader2, FileText, FileStack, Calendar, Pencil } from 'lucide-react';
-import { minutesToHHMM } from '@/utils/pontoCalculations';
+import { RefreshCw, ClipboardCheck, BookOpen, Printer, Trash2, Plus, Building2, User, Loader2, FileText, FileStack, Calendar, Pencil } from 'lucide-react';
+import { minutesToHHMM, recalcularSnapshotPonto } from '@/utils/pontoCalculations';
 import { toast } from 'sonner';
 import { useBancoHoras, type PontoSnapshot } from '@/hooks/useBancoHoras';
 import { useEmpregados } from '@/hooks/useEmpregados';
@@ -33,10 +33,38 @@ interface Props {
   saldoFinal: number;
   pontoSnapshot?: PontoSnapshot | null;
   onLoadSnapshot?: (snapshot: PontoSnapshot) => void;
+  isAdmin?: boolean;
+  diasIncompletos?: number[];
 }
 
-const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, empregadoFuncao, empresaNome, mesAno, saldoFinal, pontoSnapshot, onLoadSnapshot }) => {
-  const { entries, loading, upsertEntry, removeEntry, clearByEmpresa } = useBancoHoras();
+const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, empregadoFuncao, empresaNome, mesAno, saldoFinal, pontoSnapshot, onLoadSnapshot, isAdmin = false, diasIncompletos = [] }) => {
+  const { entries, loading, upsertEntry, recalcularEntry, removeEntry, clearByEmpresa } = useBancoHoras();
+  const [showFechadas, setShowFechadas] = useState(false);
+  const [recalculando, setRecalculando] = useState<string | null>(null);
+
+  // Apurações fechadas cujo saldo muda com a regra atual. Nada é alterado sem o clique do administrador.
+  const fechadasDivergentes = useMemo(() => entries.flatMap(e => {
+    if (!e.pontoSnapshot?.diasCalculados?.length) return [];
+    try {
+      const recalculado = recalcularSnapshotPonto(e.pontoSnapshot);
+      const diferenca = recalculado.resumo.saldoFinal - e.saldoFinal;
+      return diferenca !== 0 ? [{ entry: e, recalculado, diferenca }] : [];
+    } catch { return []; }
+  }), [entries]);
+
+  const handleRecalcularFechada = async (item: typeof fechadasDivergentes[number]) => {
+    const { entry, recalculado } = item;
+    if (!window.confirm(`Recalcular ${entry.empregadoNome} — ${formatMesAno(entry.mesAno)}?\nSaldo atual: ${minutesToHHMM(entry.saldoFinal)}\nSaldo recalculado: ${minutesToHHMM(recalculado.resumo.saldoFinal)}\nAs batidas gravadas não são alteradas.`)) return;
+    setRecalculando(entry.id);
+    try {
+      await recalcularEntry(entry.id, recalculado);
+      toast.success(`${entry.empregadoNome} — ${formatMesAno(entry.mesAno)} recalculado`);
+    } catch {
+      toast.error('Não foi possível recalcular esta apuração. Tente novamente.');
+    } finally {
+      setRecalculando(null);
+    }
+  };
   const { upsertEmpregado } = useEmpregados();
   const [showReport, setShowReport] = useState(false);
   const [filtroEmpresa, setFiltroEmpresa] = useState<string>('__all__');
@@ -75,6 +103,7 @@ const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, emprega
   }, [entries, filtroEmpresa, filtroEmpregado, competenciaInicio, competenciaFim]);
 
   const handleIncluir = async () => {
+    if (diasIncompletos.length > 0 && !window.confirm(`Há batida incompleta nos dias ${diasIncompletos.map(d => String(d).padStart(2, '0')).join(', ')}.\nDeseja fechar o mês no Banco de Horas mesmo assim?`)) return;
     const nome = empregadoNome || 'Empregado';
     const empresa = empresaNome || '';
     await upsertEntry({
@@ -130,7 +159,7 @@ const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, emprega
         <td>${String(d.dia).padStart(2, '0')}</td>
         <td>${d.diaSemana}</td>
         <td style="text-align:left">${d.tipoDia}</td>
-        ${d.marcacoes.map((m: string) => `<td>${m || ''}</td>`).join('')}
+        ${(d.batidasOrdenadas?.length ? d.batidasOrdenadas : d.marcacoes).map((m: string) => `<td>${m || ''}</td>`).join('')}
         <td>${d.horasACumprir}</td>
         <td>${minutesToHHMM(d.trabalhoLiquido)}</td>
         <td class="${saldoClass(d.saldoMinutos)}">${minutesToHHMM(d.saldoMinutos)}</td>
@@ -308,7 +337,59 @@ const PontoBancoHoras: React.FC<Props> = ({ empregadoNome, empregadoCpf, emprega
           <BookOpen className="w-4 h-4" />
           {showReport ? 'Ocultar' : 'Ver'} Banco de Horas ({entries.length})
         </Button>
+        {isAdmin && fechadasDivergentes.length > 0 && (
+          <Button variant={showFechadas ? 'default' : 'outline'} size="sm" onClick={() => setShowFechadas(!showFechadas)} className="gap-1.5">
+            <ClipboardCheck className="w-4 h-4" />
+            Apurações fechadas a recalcular ({fechadasDivergentes.length})
+          </Button>
+        )}
       </div>
+
+      {isAdmin && showFechadas && fechadasDivergentes.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Apurações fechadas com saldo diferente na regra atual</CardTitle>
+            <p className="text-sm text-muted-foreground">Nenhuma apuração fechada é alterada automaticamente. Recalcule uma a uma; as batidas gravadas são mantidas.</p>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Empresa</TableHead>
+                    <TableHead>Empregado</TableHead>
+                    <TableHead className="text-center">Competência</TableHead>
+                    <TableHead className="text-center">Saldo atual</TableHead>
+                    <TableHead className="text-center">Saldo recalculado</TableHead>
+                    <TableHead className="text-center">Diferença</TableHead>
+                    <TableHead className="text-center">Ação</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {fechadasDivergentes.map(item => (
+                    <TableRow key={item.entry.id}>
+                      <TableCell className="text-xs">{item.entry.empresaNome || '–'}</TableCell>
+                      <TableCell>{item.entry.empregadoNome}</TableCell>
+                      <TableCell className="font-mono text-center">{formatMesAno(item.entry.mesAno)}</TableCell>
+                      <TableCell className={`font-mono text-center ${saldoClass(item.entry.saldoFinal)}`}>{minutesToHHMM(item.entry.saldoFinal)}</TableCell>
+                      <TableCell className={`font-mono text-center font-semibold ${saldoClass(item.recalculado.resumo.saldoFinal)}`}>{minutesToHHMM(item.recalculado.resumo.saldoFinal)}</TableCell>
+                      <TableCell className={`font-mono text-center ${saldoClass(item.diferenca)}`}>{item.diferenca > 0 ? '+' : ''}{minutesToHHMM(item.diferenca)}</TableCell>
+                      <TableCell className="text-center">
+                        <Button variant="outline" size="sm" className="gap-1.5" disabled={recalculando !== null}
+                          aria-label={`Recalcular ${item.entry.empregadoNome}, ${formatMesAno(item.entry.mesAno)}`}
+                          onClick={() => handleRecalcularFechada(item)}>
+                          {recalculando === item.entry.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                          Recalcular
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {showReport && (
         <Card>

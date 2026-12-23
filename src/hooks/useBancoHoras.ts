@@ -78,6 +78,20 @@ export function useBancoHoras() {
     await fetchEntries();
   }, [fetchEntries]);
 
+  /** Atualiza saldo e espelho de uma apuração fechada, por decisão explícita do administrador. */
+  const recalcularEntry = useCallback(async (id: string, pontoSnapshot: PontoSnapshot) => {
+    const { error } = await supabase
+      .from('banco_horas' as any)
+      .update({
+        saldo_final: pontoSnapshot.resumo.saldoFinal,
+        ponto_snapshot: pontoSnapshot,
+        updated_at: new Date().toISOString(),
+      } as any)
+      .eq('id', id);
+    if (error) throw error;
+    await fetchEntries();
+  }, [fetchEntries]);
+
   const removeEntry = useCallback(async (id: string) => {
     await supabase.from('banco_horas' as any).delete().eq('id', id);
     await fetchEntries();
@@ -97,5 +111,5 @@ export function useBancoHoras() {
     await fetchEntries();
   }, [fetchEntries]);
 
-  return { entries, loading, upsertEntry, removeEntry, clearByEmpresa };
+  return { entries, loading, upsertEntry, recalcularEntry, removeEntry, clearByEmpresa };
 }

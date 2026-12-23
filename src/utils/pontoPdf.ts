@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { PontoConfig, PontoIdentificacao, PontoDiaCalculado } from '@/types/ponto';
-import { minutesToHHMM, type PontoResumo } from '@/utils/pontoCalculations';
+import { minutesToHHMM, batidasParaExibir, type PontoResumo } from '@/utils/pontoCalculations';
 
 const tipos: Record<string, string> = {
   normal: 'Normal', feriado: 'Feriado', folga_dsr: 'Folga/DSR',
@@ -56,7 +56,7 @@ export function gerarPontoPdf(id: PontoIdentificacao, config: PontoConfig,
     head: [['Dia', 'DS', 'Tipo', ...marks, 'Cumprir', 'Trab.', 'Saldo',
       ...(exibirIntrajornada ? ['Int.Dev'] : []), 'Not.R', 'Not.C']],
     body: dias.map(d => [String(d.dia).padStart(2, '0'), d.diaSemana, tipos[d.tipoDia] || d.tipoDia,
-      ...Array.from({ length: config.colunasMarcacoes }, (_, i) => d.marcacoes[i] || ''),
+      ...batidasParaExibir(d, config.colunasMarcacoes).slice(0, config.colunasMarcacoes),
       d.horasACumprir, minutesToHHMM(d.trabalhoLiquido), minutesToHHMM(d.saldoMinutos),
       ...(exibirIntrajornada ? [d.intervaloDevido > 0 ? minutesToHHMM(d.intervaloDevido) : ''] : []),
       d.noturnoReal > 0 ? minutesToHHMM(d.noturnoReal) : '',
